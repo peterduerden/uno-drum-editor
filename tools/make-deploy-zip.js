@@ -1,4 +1,4 @@
-// Builds deploy/uno-drum-editor-upload.zip: just the files a web host needs (no tests, tools, server or docs).
+// Builds deploy/uno-drum-editor-v<version>.zip (for instance uno-drum-editor-v0.1.zip): just the files a web host needs (no tests, tools, server or docs).
 // Extract it inside the folder you want the site in (for example public_html/uno/drum/editor on cPanel hosting).
 // Self-contained on purpose (no dependency on the other UNO Drum tools).
 // Usage: node tools/make-deploy-zip.js            pack the version in index.html, then move index.html on to the next one
@@ -11,7 +11,7 @@ const path = require('path');
 const zlib = require('zlib');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'deploy', 'uno-drum-editor-upload.zip');
+const outPath = v => path.join(ROOT, 'deploy', 'uno-drum-editor-v' + v + '.zip'); // the version in the name: uno-drum-editor-v0.1.zip
 
 const CRC_TABLE = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
 const crc32 = buf => { let c = 0xFFFFFFFF; for (const b of buf) c = CRC_TABLE[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
@@ -77,11 +77,11 @@ addDir('js', /\.js$/);
 addDir(path.join('img', 'help'), /\.png$/);
 add('.htaccess', path.join(ROOT, 'deploy', '.htaccess'));
 
-fs.mkdirSync(path.dirname(OUT), { recursive: true });
+fs.mkdirSync(path.dirname(outPath(version)), { recursive: true });
 const zip = makeZip(files);
-fs.writeFileSync(OUT, zip);
+fs.writeFileSync(outPath(version), zip);
 const total = files.reduce((a, f) => a + f.data.length, 0);
-console.log('wrote', OUT, '(' + zip.length + ' bytes)');
+console.log('wrote', outPath(version), '(' + zip.length + ' bytes)');
 console.log(files.length + ' files, ' + (total / 1024).toFixed(0) + ' KB uncompressed:');
 files.forEach(f => console.log('  ' + f.name));
 console.log('version ' + version + ' packed');

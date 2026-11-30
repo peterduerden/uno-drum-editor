@@ -203,7 +203,7 @@ checks fail for no real reason.
 node tools/make-deploy-zip.js
 ```
 
-builds `deploy/uno-drum-editor-upload.zip` (the page, scripts, styles, icon and an optional `.htaccess`; no tests or
+builds `deploy/uno-drum-editor-v<version>.zip, e.g. uno-drum-editor-v0.1.zip` (the page, scripts, styles, icon and an optional `.htaccess`; no tests or
 tools). Extract it into the folder that should serve the site, for example `public_html/uno/drum/editor` on cPanel
 hosting. Web MIDI needs `https://`.
 
