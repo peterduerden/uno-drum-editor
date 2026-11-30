@@ -1,0 +1,6 @@
+// Two files saved by IK's UNO Drum Editor (the user's own kit and pattern, both "097", saved 2026-11-23), byte for byte, for the tests
+// of protocol.js's IK SAVE / IK LOAD formats: .unodrp (kit) and .unodrpt (pattern).
+const KIT_097 = '01 02 03 03 04 01 01 01 01 04 01 01 00 00 7F 4C 7F 00 40 41 7F 00 7E 41 7F 00 7F 3E 7F 00 34 45 0C 00 7F 40 7D 00 7F 41 6A 7F 01 00 4B 00 7F 41 3C 7E 00 7F 41 3C 7F 7F 00 7F 40 7E 00 7F 41 7D 00 7F 41 7F 32 14 00 00 64 5F'
+  .split(' ').map(x => parseInt(x, 16));
+const PATTERN_097 = Array.from("UNODrumPattern\u0000\u0001\r0\u0000\u0001\u0007\u00052.PHC\u00001\u0000\u0001\u0018\u000514.HvW...ve.ABDHP.....\u00002\u0000\u0001\u0010\u00059.J..A..ve....\u00003\u0000\u0001\u001d\u000518.PPWRB....7GDf.ye+A0e....\u00004\u0000\u0001\u0013\u000510.D7..HDAH.A....\u00005\u0000\u0001\u0010\u00059.L..D..ve....\u00006\u0000\u0001\u0010\u00059.I.f...ve....\u00007\u0000\u0001\u001b\u000516.MDgH..ve+82e..........\u00008\u0000\u0001\u0013\u000510.L..D...J......\u00009\u0000\u0001\u0015\u000512.M.AH..ve+A......\u000010\u0000\u0001\u001f\u000519.PLiQC.....0eP8GT+A0ePA....\u000011\u0000\u0001\u0014\u000511.LfDD..ve+8G....\u000012\u0000\u0001\u0013\u000510.K.AB...TPA....\u0000\u0000", c => c.charCodeAt(0));
+module.exports = { KIT_097, PATTERN_097, KIT_097_NAME: '097 Fudgey Bunkers.unodrp', PATTERN_097_NAME: '097 Staticboy 1.unodrpt' };

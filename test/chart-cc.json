@@ -1,0 +1,277 @@
+{
+ "source": "UNO Drum User Manual, MIDI Implementation Chart v1.0.1, pages 2-3 (extracted with pdftotext)",
+ "rows": [
+  {
+   "cc": 7,
+   "remark": "Output Level"
+  },
+  {
+   "cc": 9,
+   "remark": "Swing Amount"
+  },
+  {
+   "cc": 12,
+   "remark": "Sequencer Division"
+  },
+  {
+   "cc": 13,
+   "remark": "Pattern Length (max 64)"
+  },
+  {
+   "cc": 17,
+   "remark": "Compressor Amount"
+  },
+  {
+   "cc": 18,
+   "remark": "DriveAmount"
+  },
+  {
+   "cc": 20,
+   "remark": "Kick 1 Level"
+  },
+  {
+   "cc": 21,
+   "remark": "Kick 1 Tune"
+  },
+  {
+   "cc": 22,
+   "remark": "Kick 1 Snap"
+  },
+  {
+   "cc": 23,
+   "remark": "Kick 1 Decay"
+  },
+  {
+   "cc": 24,
+   "remark": "Kick 1 FM Tune"
+  },
+  {
+   "cc": 25,
+   "remark": "Kick 1 FM Amount"
+  },
+  {
+   "cc": 26,
+   "remark": "Kick 1 Sweep Time"
+  },
+  {
+   "cc": 27,
+   "remark": "Kick 2 Level"
+  },
+  {
+   "cc": 28,
+   "remark": "Kick 2Tune"
+  },
+  {
+   "cc": 29,
+   "remark": "Kick 2Snap"
+  },
+  {
+   "cc": 30,
+   "remark": "Kick 2Decay"
+  },
+  {
+   "cc": 31,
+   "remark": "Snare Level"
+  },
+  {
+   "cc": 32,
+   "remark": "Snare Tune"
+  },
+  {
+   "cc": 33,
+   "remark": "Snare Snap"
+  },
+  {
+   "cc": 34,
+   "remark": "Snare Decay"
+  },
+  {
+   "cc": 35,
+   "remark": "Snare LPF"
+  },
+  {
+   "cc": 37,
+   "remark": "Clap Level"
+  },
+  {
+   "cc": 38,
+   "remark": "Clap Decay (8 selections)"
+  },
+  {
+   "cc": 39,
+   "remark": "Closed Hat Level"
+  },
+  {
+   "cc": 40,
+   "remark": "Closed Hat Tune (4 selections)"
+  },
+  {
+   "cc": 41,
+   "remark": "Closed Hat Decay"
+  },
+  {
+   "cc": 42,
+   "remark": "Open Hat Level"
+  },
+  {
+   "cc": 43,
+   "remark": "Open Hat Tune (4 selections)"
+  },
+  {
+   "cc": 44,
+   "remark": "Open Hat Decay"
+  },
+  {
+   "cc": 45,
+   "remark": "Rim Level"
+  },
+  {
+   "cc": 46,
+   "remark": "Rim Tune"
+  },
+  {
+   "cc": 47,
+   "remark": "Rim Decay"
+  },
+  {
+   "cc": 48,
+   "remark": "Tom 1 Level"
+  },
+  {
+   "cc": 49,
+   "remark": "Tom 1 Tune"
+  },
+  {
+   "cc": 50,
+   "remark": "Tom 1 Decay"
+  },
+  {
+   "cc": 51,
+   "remark": "Tom 2 Level"
+  },
+  {
+   "cc": 52,
+   "remark": "Tom 2 Tune"
+  },
+  {
+   "cc": 53,
+   "remark": "Tom 2 Decay"
+  },
+  {
+   "cc": 54,
+   "remark": "Cowbell Level"
+  },
+  {
+   "cc": 55,
+   "remark": "Cowbell Tune"
+  },
+  {
+   "cc": 56,
+   "remark": "Cowbell Decay"
+  },
+  {
+   "cc": 57,
+   "remark": "Ride Level"
+  },
+  {
+   "cc": 58,
+   "remark": "Ride Tune"
+  },
+  {
+   "cc": 59,
+   "remark": "Ride Decay"
+  },
+  {
+   "cc": 60,
+   "remark": "Cymbal Level"
+  },
+  {
+   "cc": 61,
+   "remark": "Cymbal Tune"
+  },
+  {
+   "cc": 62,
+   "remark": "Cymbal Decay"
+  },
+  {
+   "cc": 70,
+   "remark": "Stutter Type (10 selections)"
+  },
+  {
+   "cc": 71,
+   "remark": "Stutter Amount"
+  },
+  {
+   "cc": 72,
+   "remark": "Stutter ON/OFF"
+  },
+  {
+   "cc": 73,
+   "remark": "Roll Type"
+  },
+  {
+   "cc": 74,
+   "remark": "Roll ON/OFF"
+  },
+  {
+   "cc": 75,
+   "remark": "Pad Double Velocity ON/OFF"
+  },
+  {
+   "cc": 76,
+   "remark": "Metronome ON/OFF/PLAY"
+  },
+  {
+   "cc": 77,
+   "remark": "Pad Note Length"
+  },
+  {
+   "cc": 80,
+   "remark": "Kick 1 Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 81,
+   "remark": "Kick 2 Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 82,
+   "remark": "Snare Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 83,
+   "remark": "Clap Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 84,
+   "remark": "Closed HH Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 85,
+   "remark": "Open HH Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 86,
+   "remark": "Rim Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 87,
+   "remark": "Tom 1 Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 88,
+   "remark": "Tom 2 Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 89,
+   "remark": "Cowbell Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 90,
+   "remark": "Ride Sound (values from 1 to 5)"
+  },
+  {
+   "cc": 91,
+   "remark": "Crash Sound (values from 1 to 5)"
+  }
+ ]
+}

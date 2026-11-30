@@ -1,0 +1,509 @@
+/*
+ * Themes are based on the UNO Drum itself: the white body with orange controls (light) and the black pad
+ * area with grey pads (dark). The 12 element colours (rainbow) are set in app.js and are the same in both.
+ * <html data-theme="light|dark"> is set by the script in index.html's <head> and by the toggle button.
+ */
+:root, :root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121213; --panel: #1b1b1d; --panel2: #2a2a2d; --line: #3b3b3f; --text: #ececec; --muted: #a0a0a5;
+  --topbar: #0a0a0b; --accent: #f7861e; --accent2: #ffb061; --on-accent: #111; --accent-ink: #f7861e; --ok-ink: #2ee85c;
+  --ok: #3ccf7a; --warn: #f5c542; --bad: #ff5a5c; --track: #3a3a3e; --slider-track: #3b3b3b; --slider-edge: #858585;
+  --logo-bg: #f7861e; --logo-fg: #111; --danger-line: #7a2e2e; --danger-hover: #5a1f1f; --backdrop: rgba(0, 0, 0, .6);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #e9e9e7; --panel: #f8f8f6; --panel2: #e4e4e1; --line: #cfcfcb; --text: #232323; --muted: #6b6b6b;
+  --topbar: #ffffff; --accent: #f7861e; --accent2: #c96a0c; --on-accent: #111; --accent-ink: #c96a0c; --ok-ink: #15912e;
+  --ok: #1a8f4d; --warn: #a85f00; --bad: #c62828; --track: #c9c9c5; --slider-track: #efefef; --slider-edge: #b2b2b2;
+  --logo-bg: #111; --logo-fg: #f7861e; --danger-line: #d98c8c; --danger-hover: #fbe3e3; --backdrop: rgba(0, 0, 0, .35);
+}
+:root { --radius: 10px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+h1 { font-size: 18px; margin: 0; } h2 { font-size: 17px; margin: 0; } h3 { margin: 0 0 8px; font-size: 14px; }
+code { background: var(--panel2); padding: 1px 4px; border-radius: 4px; }
+.muted { color: var(--muted); } .small { font-size: 12px; }
+button, select, input[type=text], input[type=number] {
+  background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 6px 10px; font: inherit;
+}
+button { cursor: pointer; } button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+/* The Connect button shows the connection (app.js sets the classes and --fill, 0 to 1): an orange outline when not connected, solid
+   orange while it connects and reads (a progress bar), a green outline when connected. --accent-ink, --ok-ink: the orange and green it uses for text and outline. */
+@property --fill { syntax: '<number>'; inherits: false; initial-value: 0; }
+button.connect { min-width: 8.5em; font-weight: 600; font-variant-numeric: tabular-nums; border-color: var(--accent-ink); color: var(--accent-ink); transition: --fill .2s linear; }
+button.connect:hover:not(:disabled) { border-color: var(--accent-ink); }
+button.connect.connected, button.connect.connected:hover:not(:disabled) { border-color: var(--ok-ink); color: var(--ok-ink); }
+button.connect.busy { cursor: progress; border-color: var(--accent); color: var(--on-accent); background: linear-gradient(to right, var(--accent2) calc(var(--fill) * 100%), var(--accent) 0); }
+button.connect.busy.waiting { background: linear-gradient(90deg, var(--accent) 35%, var(--accent2) 50%, var(--accent) 65%) 0 0 / 300% 100%; animation: connect-wait 1.2s linear infinite; }
+@keyframes connect-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { button.connect { transition: none; } button.connect.busy.waiting { animation: none; } }
+button.danger { border-color: var(--danger-line); } button.danger:not(:disabled):hover { background: var(--danger-hover); }
+button.icon { width: 34px; padding: 4px 0; font-size: 17px; line-height: 1; }
+input[type=number] { width: 80px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* top bar */
+/* The top bar. The logo, Connect, Help and the theme button are all --bar-h high (Help and theme square), with their tops level
+   with the tops of the tabs. The tabs sit on the bar's bottom rule: they overlap it by 1 px and draw it with their own bottom
+   border, which the active tab leaves out, so that it joins the page below (same --bg). The active tab is marked by a 2 px orange
+   top border (1 px more than the others, taken off its padding, so the labels stay level). One row needs about 830 px (measured
+   with Segoe UI); below 900 px the tabs get a row of their own, under the logo and the buttons, still on the rule. Above that the
+   bar does not wrap; in either layout the title gives way (…) before the buttons would drop to another row. */
+/* sticky: it stays at the top while long pages (MIDI) scroll under it */
+.topbar { position: sticky; top: 0; z-index: 20; --bar-h: 32px; display: flex; flex-wrap: nowrap; column-gap: 18px; align-items: flex-start; justify-content: space-between; padding: 12px 18px 0; border-bottom: 1px solid var(--line); background: var(--topbar); }
+.topbar > .brand, .topbar > .actions { margin-bottom: 12px; }
+.brand { display: flex; gap: 12px; align-items: center; height: var(--bar-h); min-width: 0; }
+/* the h1 holds the logo (the word UNO) and the rest of the title; the title gives way (…), the logo does not */
+.brand h1 { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.brand h1 > .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.brand .version { font-weight: 400; color: var(--muted); }
+.logo { flex: none; }
+.logo { display: inline-flex; align-items: center; justify-content: center; height: var(--bar-h); padding: 0 8px; background: var(--logo-bg); color: var(--logo-fg); font-weight: 800; border-radius: 8px; letter-spacing: 1px; }
+/* centre the capitals themselves: trim the line box to cap height and baseline (UNO has no descenders), and take back the letter
+   spacing after the last letter */
+.logo > span { display: block; text-box: trim-both cap alphabetic; margin-right: -1px; font-size: 16px; }
+.tabs { display: flex; gap: 6px; align-self: stretch; margin-bottom: -1px; }
+.tabs button { border-radius: 8px 8px 0 0; border-bottom-color: var(--line); padding-top: 7px; }
+.tabs button:hover:not(:disabled) { border-color: var(--line); border-top-color: var(--accent); }
+.tabs button.active, .tabs button.active:hover:not(:disabled) { border-top: 2px solid var(--accent); padding-top: 6px; border-bottom-color: transparent; background: var(--bg); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.topbar button.connect { height: var(--bar-h); padding-block: 0; }
+.topbar button.icon { width: var(--bar-h); height: var(--bar-h); padding: 0; }
+.topbar button.play { width: calc(var(--bar-h) * 2); height: var(--bar-h); padding: 0; font-size: 15px; line-height: 1; border-color: var(--accent-ink); color: var(--accent-ink); }
+.topbar button.play:hover:not(:disabled) { border-color: var(--accent-ink); }
+.topbar button.play.playing { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.topbar button.notes-off:not(:disabled) { border-color: var(--bad); color: var(--bad); }
+.topbar button.notes-off:hover:not(:disabled) { border-color: var(--bad); background: var(--danger-hover); }
+/* Patterns tab, top row: Division, the Master knobs and the performance effects (no values under them: the knobs show theirs inside) */
+.pat-top { margin: 12px 0 0; align-items: center; gap: 8px 14px; }
+.pat-top .knobs.pat-knobs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-left: 14px; border-left: 1px solid var(--line); }
+.pat-top .ctl > .val { display: none; }
+.pat-top .ctl:has(> select), .pat-top .ctl:has(> .switch) { display: flex; flex-direction: column; gap: 3px; justify-content: center; }
+.pat-top .ctl > .name { display: none; } /* the menus' names are in their tooltips and aria-labels; the buttons before them name them */
+.pat-top .ctl { min-width: 0; }
+.pat-top .ctl select { min-width: 0; width: auto; }
+.pat-top .switch { min-width: 0; padding-left: 14px; padding-right: 14px; }
+/* the header's tempo field */
+.topbar label.tempo { display: flex; align-items: center; gap: 6px; height: var(--bar-h); color: var(--muted); font-size: 13px; }
+.topbar label.tempo input { width: 68px; height: var(--bar-h); box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.topbar label.tempo input:disabled { opacity: 1; color: var(--muted); font-style: italic; }
+/* Patterns tab: Division buttons, Length list and Swing slider */
+.seq-ctls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; flex: none; }
+.seq-ctl { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.seg-group { display: inline-flex; }
+.seg-group button { border-radius: 0; margin-left: -1px; min-width: 3em; padding-left: 6px; padding-right: 6px; font-variant-numeric: tabular-nums; }
+.seg-group button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; } .seg-group button:last-child { border-radius: 0 6px 6px 0; }
+.seg-group button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; position: relative; }
+.seq-ctl.stale .seg-group button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 45%, var(--panel)); border-color: var(--line); }
+.seq-ctl.unknown select, .seq-ctl.stale select { color: var(--muted); font-style: italic; }
+/* the swing slider: horizontal, like the pad level sliders but in the theme colour, with the value on its handle (a 26 x 16 pill) */
+.swing { position: relative; width: 86px; height: 22px; --c: var(--accent); }
+.swing input[type=range] { width: 100%; height: 22px; margin: 0; accent-color: var(--c); }
+.swing .swing-val { position: absolute; top: 3px; left: calc((100% - 26px) * var(--p, 0)); width: 26px; height: 16px; line-height: 16px; text-align: center; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-accent); pointer-events: none; }
+.seq-ctl.unknown .swing, .seq-ctl.stale .swing { --c: color-mix(in srgb, var(--accent) 45%, var(--panel)); }
+@supports selector(::-webkit-slider-runnable-track) {
+  .swing input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  .swing input[type=range]::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 3px; box-shadow: 0 0 0 1px var(--slider-edge);
+    background: linear-gradient(to right, var(--c) calc(13px + (100% - 26px) * var(--p, 0)), var(--slider-track) 0);
+  }
+  .swing input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 16px; margin-top: -5px; border: 0; border-radius: 8px; background: var(--c); }
+}
+@supports not selector(::-webkit-slider-runnable-track) { .swing .swing-val { position: static; display: inline-block; color: var(--text); } .swing { display: flex; width: auto; } .swing input[type=range] { width: 60px; } }
+button.store-btn { border-color: var(--bad); color: var(--bad); }
+.kit-tools { margin-left: auto; display: flex; gap: 8px; flex: none; } /* RANDOM and RESET, at the right of the Kit row */
+/* the STORE dialog's warning (M or S on when a kit is stored): first, in the colour of "not yet checked", after a round i */
+.store-warn { display: flex; gap: 8px; align-items: flex-start; color: var(--warn); font-weight: 400; margin: 0 0 12px; }
+.store-warn[hidden] { display: none; }
+.store-warn.bad { color: var(--bad); margin-bottom: 8px; }
+.warn-icon { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.info-icon { flex: none; display: inline-block; width: 14px; height: 14px; line-height: 13px; margin-top: 1px; text-align: center; font-size: 10px; font-weight: 700; font-style: normal; border-radius: 50%; border: 1px solid currentColor; }
+button.store-btn:hover:not(:disabled) { border-color: var(--bad); background: var(--danger-hover); }
+@media (max-width: 899px) { .topbar { flex-wrap: wrap; column-gap: 12px; } .topbar > .brand { flex: 1 1 0; } .topbar > .tabs { order: 3; flex-basis: 100%; } }
+.banner { margin: 12px 0 0; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12px; color: var(--muted); }
+.banner b { color: var(--warn); }
+
+main { padding: 0 18px 18px; }
+.tab[hidden] { display: none; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 12px 0; padding: 12px 14px; }
+.panel > h3 { color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 18px; }
+.grid label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12px; }
+.grid select { color: var(--text); font-size: 14px; }
+
+/* drum tab */
+/* the row at the top of the DRUMS and PATTERNS panels: slot list, Get ... Names, (Read kit), and a line saying what happened */
+.kitbar { margin: 12px 0 0; } .kitbar .slot-pick { flex: none; } .kitbar > span { flex: 1 1 18em; min-width: 0; }
+.slot-pick label { display: flex; gap: 6px; align-items: center; color: var(--muted); }
+button.nudge { min-width: 0; padding: 0 6px; align-self: stretch; } /* ◀ and ▶ either side of the Kit and Pattern lists */
+#btnIkLoadKit, #btnIkLoadPattern, #btnRestoreKits, #btnRestorePatterns { margin-left: -12px; } /* IK SAVE and IK LOAD a pair: 6 px apart, as ◀ and ▶ by their list (the row's gap is 18 px) */
+button.nudge[data-step="-1"] { padding: 0 7px 0 5px; } /* the ◀ glyph looks off-centre: 1 px to the left, same button width (the user, 2026-11-24) */
+.slot-pick select { min-width: 5.5em; max-width: 20em; } /* names can be up to 32 characters; a long one is cut off in the closed list */
+.tab-note { margin: 12px 0 0; }
+/* the 12 elements in two rows of six, the same layout as the pads on the unit (the order comes from the script) */
+.sections { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.section { background: var(--panel); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius); padding: 8px 8px 10px; min-width: 0; }
+.sec-head { display: flex; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.sec-name { margin: 0; min-width: 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* name, M S R, sound menu on one line; in a narrow section (all are the same width) the name has the first line to itself and
+   M S R and the sound menu share the second, so no name is cut short */
+.section { container-type: inline-size; }
+.sec-name { flex: 1 1 auto; }
+.sec-btns { margin-left: auto; }
+@container (max-width: 185px) {
+  .sec-head { flex-wrap: wrap; row-gap: 6px; }
+  .sec-name { flex: 1 0 100%; }
+  .sec-btns { margin-left: 0; }
+  .sec-sound { margin-left: auto; }
+}
+.sec-sound { flex: none; padding: 3px 4px; font-size: 12px; font-weight: 600; border-color: var(--c); }
+.section.unknown .sec-sound { color: var(--muted); font-style: italic; }
+.section.stale .sec-sound { opacity: .55; font-style: italic; }
+.sec-knobs { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px 4px; align-items: start; }
+.section .ctl { min-width: 0; }
+.section .knob { width: 100%; max-width: 56px; height: auto; aspect-ratio: 1; }
+.section .ctl .name { font-size: 11px; line-height: 1.15; overflow-wrap: anywhere; }
+.section .ctl .val { font-size: 12px; }
+.section .ctl select { min-width: 0; width: 100%; padding: 4px 2px; font-size: 12px; }
+.knobs { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+.ctl { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 84px; }
+.ctl .name { font-size: 12px; color: var(--muted); text-align: center; }
+.ctl .val { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 3ch; text-align: center; }
+.ctl.stale .val, .ctl.unknown .val { color: var(--muted); font-style: italic; }
+.ctl.stale svg .arc, .ctl.unknown svg .arc { opacity: .35; }
+.knob { width: 62px; height: 62px; cursor: ns-resize; touch-action: none; border-radius: 50%; }
+.knob svg { width: 100%; height: 100%; display: block; }
+.knob .track, .knob .arc { fill: none; stroke-width: 5; stroke-linecap: round; transform: rotate(135deg); transform-origin: 30px 30px; }
+.knob .track { stroke: var(--track); } .knob .arc { stroke: var(--accent); }
+.knob .dotp { fill: var(--text); }
+/* the name and the value inside the ring; sizes follow the knob's width (it is narrower in the Drums sections) */
+.knob { position: relative; container-type: inline-size; }
+.ctl .knob .inner { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 6%; pointer-events: none; text-align: center; }
+.ctl .knob .name { font-size: max(8px, 16cqw); line-height: 1.05; color: var(--muted); overflow-wrap: normal; }
+.ctl .knob .name .line { display: block; white-space: nowrap; }
+.ctl .knob .val { font-size: max(10px, 23cqw); line-height: 1.15; font-weight: 600; min-width: 0; }
+.ctl .knob .badge { position: absolute; top: -3px; right: -5px; margin: 0; pointer-events: auto; }
+.knobs .ctl:has(> .knob) { min-width: 62px; }
+.badge { display: inline-block; width: 14px; height: 14px; line-height: 13px; text-align: center; font-size: 10px; font-weight: 700; border-radius: 50%; border: 1px solid var(--warn); color: var(--warn); margin-left: 4px; cursor: help; }
+/* Each element's level slider stands beside its pad (the old mixer row), the value under it; the pad names it. */
+.strip { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; width: 26px; }
+.strip input[type=range] { writing-mode: vertical-lr; direction: rtl; height: 122px; width: 22px; margin: 0; accent-color: var(--c); }
+/* Chrome picks the colour of the unfilled part of a slider from the brightness of its accent colour, which drew some strips' tracks
+   white and the others black. So Chrome and Edge get explicit styling that is the same for every strip: the track and its outline
+   come from the theme (dark grey in the dark theme, pale in the light one), the part below the thumb and the thumb are the
+   element's colour. --p (0 to 1) is the level, set by the script. Other browsers keep their own slider.
+   Sizes: the track is 6 px wide with a 1 px outline, 2 px short of the slider at each end. The thumb is a 14 px box (so it can
+   travel 2 px further) painted as a 16 px circle by a 1 px spread, which makes it overshoot the track by 1 px at both ends
+   and hide the track's end caps there, like the browser's own slider does. The fill stops at the thumb's centre (7 px + travel). */
+@supports selector(::-webkit-slider-runnable-track) {
+  .strip input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  .strip input[type=range]::-webkit-slider-runnable-track {
+    width: 6px; margin: 2px 0; border-radius: 3px; box-shadow: 0 0 0 1px var(--slider-edge);
+    background: linear-gradient(to top, var(--c) calc(7px + (100% - 14px) * var(--p, 0)), var(--slider-track) 0);
+  }
+  .strip input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-left: -4px; border: 0; border-radius: 50%;
+    background: var(--c); box-shadow: 0 0 0 1px var(--c);
+  }
+}
+.strip.unknown .val, .strip.stale .val { color: var(--muted); font-style: italic; }
+.strip .val { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* Twelve cells (pad + level slider) in one row, or 2 x 6 or 3 x 4 in narrower windows. */
+.pads { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 8px; }
+.pad-cell { display: flex; gap: 4px; min-width: 0; }
+.pad-cell .pad { flex: 1 1 auto; min-width: 0; container-type: inline-size; }
+/* narrow pads (twelve in a row on a laptop screen): the text shrinks with the pad; only a long name (Closed HH) may wrap */
+.pad-cell .pad .pad-name { font-size: min(13px, 19cqw); line-height: 1.1; }
+.pad-cell .pad small { font-size: min(11px, 15.5cqw); white-space: nowrap; }
+.pad-head { gap: 12px; margin-bottom: 10px; align-items: center; }
+.pad-velocity { display: inline-flex; align-items: center; gap: 8px; }
+.pad-velocity .lab { font-size: 13px; cursor: pointer; }
+/* A pad is a column of two zones. While Pad double velocity is on the pad is "split": the lower zone appears below a thin line
+   (upper half = high velocity, lower half = low velocity). Otherwise the upper zone is the whole pad. The pad is twice as tall
+   as it used to be, so that both halves are easy to hit. */
+.pad { display: flex; flex-direction: column; height: 144px; padding: 0; overflow: hidden; border: 2px solid var(--c); border-radius: 10px; font-size: 13px; font-weight: 700; user-select: none; touch-action: none; }
+.pad .zone { flex: 1 1 0; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 2px; pointer-events: none; }
+.pad .zone.lo, .pad .vel { display: none; }
+.pad.split .zone.lo { display: flex; border-top: 1px solid var(--c); }
+.pad.split .vel { display: block; }
+.pad .zone.on { background: var(--c); color: #111; }
+/* a hit the unit reports: the pad fills from the bottom to the velocity (--vel, 0 to 1, set by app.js) */
+.pad { position: relative; }
+.pad .zone { position: relative; z-index: 1; }
+.pad .flash { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--vel, 1) * 100%); background: var(--c); opacity: 0; pointer-events: none; }
+.pad .flash.hit { opacity: 1; }
+.pad small { display: block; font-size: 11px; font-weight: 400; opacity: .7; }
+
+/* performance tab */
+.switch { min-width: 110px; } .switch[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+.switch[aria-pressed="true"] .badge { border-color: var(--on-accent); color: var(--on-accent); }
+.ctl select { min-width: 130px; }
+
+/* midi tab */
+.setting { display: flex; gap: 10px; align-items: center; margin: 6px 0; } .setting .lab { min-width: 270px; }
+button.toggle { position: relative; flex: none; width: 40px; height: 22px; padding: 0; border-radius: 11px; background: var(--panel2); }
+button.toggle .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: left .15s, background-color .15s; }
+button.toggle[data-state="on"] { background: var(--accent); border-color: var(--accent); }
+button.toggle[data-state="on"] .knob { left: 20px; background: var(--on-accent); }
+button.toggle[data-state="unknown"] { border-style: dashed; }
+button.toggle[data-state="unknown"] .knob { left: 11px; opacity: .5; }
+button.toggle.busy { cursor: progress; } button.toggle:disabled { opacity: .6; }
+.setting .state { min-width: 5em; font-size: 12px; font-weight: 600; color: var(--muted); } .setting .state.on { color: var(--accent-ink); } .setting .state.warn { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { button.toggle .knob { transition: none; } }
+.setting select.setting-menu { min-width: 9em; }
+.setting input.setting-number { width: 6em; }
+.setting .state.warn { min-width: 12em; }
+.monitor { height: 240px; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; margin: 8px 0 0; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre; }
+.monitor .out { color: var(--accent2); } .monitor .in { color: var(--ok); }
+table.obs { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.obs th, table.obs td { text-align: left; padding: 3px 8px; border-bottom: 1px solid var(--line); }
+table.obs tr.seen td:first-child { color: var(--ok); }
+table.obs tr.bad td { color: var(--bad); }
+.val .offstep { display: block; }
+.monitor.kitraw { height: auto; margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+footer { margin: 16px 18px 30px; }
+
+/* dialogs */
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; width: min(620px, 94vw); }
+dialog::backdrop { background: var(--backdrop); }
+dialog.store { width: min(420px, 94vw); padding: 16px 20px; }
+dialog.store h2 { margin: 0 0 12px; font-size: 18px; }
+.store-field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 12px; color: var(--muted); }
+.store-field input, .store-field select { width: 100%; box-sizing: border-box; }
+.store-buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+#storeInfo.bad { color: var(--bad); }
+/* the SONG tab (app.js): 8 cells a row, as IK's editor; the cells past the song's length are dim and empty */
+.song-bar { align-items: center; gap: 10px; }
+.song-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.song-cell { position: relative; height: 62px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
+.song-cell.off { background: transparent; border-style: dashed; opacity: .45; }
+.song-cell .song-set { width: 100%; height: 100%; padding: 14px 6px 4px; border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 6px; }
+.song-cell .song-set:hover:not(:disabled) { outline: 1px solid var(--accent); }
+.song-cell .song-set:disabled { cursor: default; opacity: 1; }
+.song-pat { font-size: 17px; font-weight: 600; color: var(--accent); line-height: 1; }
+.song-name { font-size: 11px; color: var(--accent); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.song-cell.empty .song-name { color: var(--muted); }
+.song-idx { position: absolute; top: 3px; left: 6px; font-size: 10px; color: var(--muted); pointer-events: none; }
+.song-x { position: absolute; top: 2px; right: 2px; padding: 0 5px; min-height: 0; line-height: 16px; font-size: 11px; border: 0; background: transparent; color: var(--accent); }
+.song-x:hover:not(:disabled) { color: var(--bad); }
+.song-key { margin: 8px 0 0; }
+.song-cell { height: 72px; }
+.song-cell .song-set { padding: 14px 6px 14px; }
+.song-steps { position: absolute; bottom: 3px; right: 6px; font-size: 10px; color: var(--muted); pointer-events: none; }
+.song-cell.playing { border-color: var(--ok-ink); box-shadow: 0 0 0 1px var(--ok-ink) inset; }
+/* the timeline: blocks as long as their steps, the minutes and seconds under them, a line where the song is */
+.song-time { position: relative; margin: 0 0 10px; }
+.song-blocks { display: flex; height: 26px; border-radius: 5px; overflow: hidden; border: 1px solid var(--line); background: var(--bg); }
+.song-block span { padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, .55); color: #fff; }
+.song-block { min-width: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; overflow: hidden; white-space: nowrap;
+  background: var(--c); border-right: 1px solid var(--bg); }
+.song-block:last-child { border-right: 0; }
+.song-block.unknown { background: repeating-linear-gradient(45deg, var(--c) 0 6px, color-mix(in srgb, var(--c) 45%, var(--bg)) 6px 12px); }
+.song-block.playing { outline: 2px solid var(--ok-ink); outline-offset: -2px; }
+.song-ticks { position: relative; height: 18px; }
+.song-tick { position: absolute; top: 0; height: 18px; font-size: 10px; color: var(--muted); }
+.song-tick::before { content: ''; position: absolute; left: 0; top: 0; height: 4px; border-left: 1px solid var(--muted); }
+.song-tick span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+.song-tick.first span { transform: none; } .song-tick.last span { transform: translateX(-100%); } .song-tick.last::before { left: -1px; }
+.song-playhead { position: absolute; top: -3px; height: 32px; width: 2px; margin-left: -1px; background: var(--ok-ink); border-radius: 1px; pointer-events: none; }
+#songTimeInfo { margin: 2px 0 0; }
+.song-pick { width: 340px; }
+.song-pick-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; }
+.song-pick-grid button { padding: 4px 0; min-height: 0; font-size: 12px; border-radius: 4px; }
+.song-pick-grid button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+/* the pattern wizard (app.js, wizard.js) */
+/* the WIZARD button: a border in the instruments' colours that turns slowly round it (a gentle shimmer; still when the system asks for
+   less motion) */
+@property --wiz-turn { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes wiz-turn { to { --wiz-turn: 360deg; } }
+#btnWizard { border-color: transparent; animation: wiz-turn 8s linear infinite;
+  background: linear-gradient(var(--panel2), var(--panel2)) padding-box,
+    conic-gradient(from var(--wiz-turn), #ff6a2b, #e8d44d, #4cc38a, #3fb6d3, #7c6cf2, #e05bb5, #ff6a2b) border-box; }
+#btnWizard:hover:not(:disabled) { border-color: transparent; color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { #btnWizard { animation: none; } }
+dialog.wiz { width: min(920px, 96vw); } /* a 64-step preview fits without scrolling */
+.wiz-top { display: grid; grid-template-columns: 1fr 120px; gap: 12px; }
+.wiz-top .store-field { margin-bottom: 6px; }
+#wizAbout { margin: 0 0 10px; }
+.wiz-opts { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin: 0 0 10px; }
+.wiz-opts .wiz-name { color: var(--muted); }
+.wiz-switches .bulk-opt { margin-bottom: 6px; }
+.wiz-locks { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 10px; }
+.wiz-locks .wiz-name { color: var(--muted); margin-right: 4px; }
+.wiz-locks button { padding: 2px 8px; border-color: var(--c, var(--line)); font-size: 12px; }
+.wiz-locks button[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 30%, var(--panel)); }
+.wiz-preview-wrap { overflow-x: auto; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: var(--bg); }
+table.wiz-preview { border-collapse: collapse; }
+table.wiz-preview th { font-size: 11px; font-weight: 400; text-align: left; padding: 0 8px 0 4px; white-space: nowrap; border-left: 3px solid var(--c); }
+table.wiz-preview td { padding: 0; }
+table.wiz-preview td i { display: block; width: 9px; height: 12px; margin: 1px; border-radius: 2px; background: var(--panel2); }
+table.wiz-preview td.beat i { margin-left: 3px; }
+table.wiz-preview td.bar i { margin-left: 7px; }
+table.wiz-preview td i.on { background: color-mix(in srgb, var(--c) calc(35% + 65% * var(--vel)), var(--panel2)); }
+#wizInfo.bad { color: var(--bad); }
+/* ARCHIVE and RESTORE (app.js): the dialog, the names in an archive, the switches and the progress */
+dialog.bulk { width: min(560px, 94vw); }
+.bulk-list { max-height: 180px; overflow: hidden auto; margin: 0 0 12px; padding: 6px 10px; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(50, auto); grid-auto-flow: column; column-gap: 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); } /* 1-50, then 51-100 */
+.bulk-list[hidden] { display: none; }
+.bulk-list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bulk-opt { display: flex; gap: 10px; align-items: center; margin: 0 0 10px; }
+.bulk-opt[hidden] { display: none; }
+.bulk-opt label { cursor: pointer; }
+#bulkProgress { display: block; width: 100%; margin: 4px 0 8px; accent-color: var(--accent); }
+#bulkProgress[hidden] { display: none; }
+#bulkInfo.bad { color: var(--bad); }
+dialog.help { width: min(860px, 96vw); max-height: 92vh; padding: 0; display: none; flex-direction: column; overflow: hidden; }
+dialog.help[open] { display: flex; }
+.help-bar { display: flex; gap: 14px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--topbar); }
+.help-toc { display: flex; flex-wrap: wrap; gap: 4px 12px; flex: 1; font-size: 13px; }
+.help-toc a { color: var(--accent2); text-decoration: none; } .help-toc a:hover { text-decoration: underline; }
+a.ext { color: var(--accent2); text-decoration: underline; text-underline-offset: 2px; } a.ext:hover { text-decoration-thickness: 2px; }
+.help-body { overflow-y: auto; padding: 4px 22px 22px; line-height: 1.5; }
+.help-body h3 { margin: 22px 0 8px; padding-top: 6px; font-size: 16px; text-transform: none; letter-spacing: 0; color: var(--text); border-top: 1px solid var(--line); }
+.help-body section:first-of-type h3 { border-top: 0; }
+.help-body dl { margin: 8px 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
+.help-body dt { font-weight: 600; } .help-body dd { margin: 0; }
+.help-body ul, .help-body ol { padding-left: 22px; } .help-body li { margin: 4px 0; }
+.help-body figure { margin: 10px 0; }
+.help-body figure img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
+/* both theme versions are in the page; show the one that matches the current theme */
+.help-body img.help-light { display: none; } .help-body img.help-dark { display: block; }
+:root[data-theme="light"] .help-body img.help-light { display: block; } :root[data-theme="light"] .help-body img.help-dark { display: none; }
+/* In a narrow window six sections side by side get too small for their knobs, and twelve pads in a row too narrow for their names,
+   so the sections wrap to three (then two) per row; the pads wrap to six, then four (rules at the end). */
+@media (max-width: 999px) { .sections { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 559px) { .sections { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .help-body dl { grid-template-columns: 1fr; } }
+@media (max-width: 1199px) { .pads { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 639px) { .pads { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Pattern read from the unit (MIDI panel): a step grid, then the parts block by block */
+.pattern-grid-wrap { overflow-x: auto; margin: 0 0 10px; }
+table.pattern-grid { border-collapse: collapse; font: 11px/1 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; }
+table.pattern-grid th, table.pattern-grid td { border: 1px solid var(--line); padding: 3px 2px; min-width: 22px; text-align: center; }
+table.pattern-grid th { color: var(--muted); font-weight: 400; }
+table.pattern-grid tr > th:first-child { text-align: left; white-space: nowrap; padding: 3px 8px 3px 4px; position: sticky; left: 0; background: var(--panel); }
+table.pattern-grid th.beat, table.pattern-grid td.beat { border-left-color: var(--muted); }
+table.pattern-grid td.on { background: var(--accent); color: var(--on-accent); }
+table.pattern-grid td.beyond { opacity: .45; }
+table.obs.pattern-parts tr.part td { padding-top: 10px; }
+table.obs.pattern-parts tr.empty td { color: var(--muted); }
+table.obs.pattern-parts .mono { font: 11px/1.4 ui-monospace, Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; }
+
+/* The pattern grid (Patterns tab). HIGH: the darker of the Connect progress bar's two oranges (dark theme --accent, light
+   theme --accent2); LOW: a darker version of it (the user, 2026-11-16). In the dark theme that is the orange half-faded into the
+   background, as a disabled orange button looks; in the light theme, where fading would lighten it, it is mixed with black. */
+:root, :root[data-theme="dark"] { --trig-high: var(--accent); --trig-low: color-mix(in srgb, var(--accent) 50%, var(--bg)); }
+:root[data-theme="light"] { --trig-high: var(--accent2); --trig-low: color-mix(in srgb, var(--accent2) 62%, #000); }
+.pat-edit-panel > p { margin: 0 0 8px; }
+/* the grid line, and CLEAR PATTERN at the top right, above the column of X buttons */
+.pat-edit-head { display: flex; align-items: flex-start; gap: 12px; margin: 0 0 8px; }
+.pat-edit-head > p { flex: 1; min-width: 0; margin: 0; }
+.pat-edit-head > button { flex: none; white-space: nowrap; height: 22px; padding: 0 8px; font-size: 11px; line-height: 20px; }
+.pat-edit-panel > p.pat-edit-key { margin: 8px 0 0; }
+.pat-edit-wrap { overflow-x: auto; }
+table.pat-edit { width: 100%; min-width: calc(226px + var(--steps, 16) * 20px); table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
+table.pat-edit th { font-size: 11px; font-weight: 400; color: var(--muted); text-align: center; padding: 0 0 2px; font-variant-numeric: tabular-nums; overflow: hidden; }
+table.pat-edit th.inst { width: 182px; text-align: left; white-space: nowrap; color: var(--text); font-size: 12px; padding: 0 4px 0 6px; border-left: 4px solid var(--c, transparent); position: sticky; left: 0; z-index: 1; background: var(--panel); }
+table.pat-edit thead th.inst { border-left-color: transparent; }
+table.pat-edit td { padding: 0; }
+/* the instrument's name, then its six buttons (M S R X < >) right-aligned against step 1 */
+.inst-box { display: flex; align-items: center; gap: 6px; }
+.inst-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* the instrument names open its automation (app.js): orange-edged buttons, filled when open */
+table.pat-edit button.inst-name { height: 22px; padding: 0 6px; text-align: left; white-space: nowrap; font-size: 12px; color: var(--text); background: transparent; border-radius: 4px; }
+table.pat-edit button.inst-name.has { border-color: var(--accent); } /* grey edge without automation, orange with it, filled when open (the user, 2026-11-24) */
+table.pat-edit button.inst-name:hover:not(:disabled) { background: var(--panel2); }
+table.pat-edit button.inst-name.on, table.pat-edit button.inst-name.on:hover { background: var(--accent); color: var(--on-accent); }
+/* automation: the parameter list, a column for each step (0-127, the value under the top of the bar) and an X under each */
+table.pat-edit tr.auto th.inst { vertical-align: top; }
+table.pat-edit:not(.auto-open) { margin-bottom: 22px; } /* room for the automation's X row, so the grid keeps its height when automation opens and closes (the user, 2026-11-24) */
+.auto-list { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 0; }
+button.auto-param { height: 22px; padding: 0 8px; font-size: 11px; text-align: left; text-transform: uppercase; color: var(--muted); background: transparent; }
+button.auto-param.has { color: var(--text); }
+button.auto-param.on, button.auto-param.on:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.auto-col { position: relative; height: 306px; box-sizing: border-box; background: var(--panel2); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; cursor: ns-resize; touch-action: none; }
+.auto-col:hover { border-color: var(--text); }
+.auto-col:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.auto-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--v, 0) * 100%); background: var(--trig-high); display: none; pointer-events: none; }
+.auto-col.set .auto-fill { display: block; min-height: 2px; }
+.auto-val { position: absolute; left: 0; right: 0; top: calc((1 - var(--v, 0)) * 100% + 3px); font-size: 10px; line-height: 12px; text-align: center; color: #111; font-variant-numeric: tabular-nums; pointer-events: none; }
+.auto-col.low .auto-val { top: auto; bottom: calc(var(--v, 0) * 100% + 3px); color: var(--text); } /* a low bar: the value just above it */
+button.ax { display: block; width: 100%; height: 20px; padding: 0; min-width: 0; font-size: 11px; line-height: 18px; color: var(--bad); background: transparent; border: 1px solid var(--bad); border-radius: 4px; touch-action: none; }
+button.ax:not(.empty):hover { background: var(--danger-hover); } /* as STORE and CLEAR PATTERN */
+table.pat-edit tr.auto-x button.rowbtn { display: block; } /* no line box: the row stays as high as its Xs */
+button.ax.empty { opacity: .35; }
+body.auto-dragging, body.auto-dragging * { cursor: ns-resize !important; }
+body.auto-deleting, body.auto-deleting * { cursor: crosshair !important; }
+.rowbtns { display: flex; gap: 2px; flex: none; }
+button.rowbtn { width: 16px; height: 16px; min-width: 0; padding: 0; border-radius: 3px; font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;
+  background: var(--panel2); border: 1px solid var(--line); color: var(--muted); }
+table.pat-edit .endcol { width: 24px; padding: 0 0 0 4px; vertical-align: middle; }
+button.rowbtn:hover:not(:disabled) { color: var(--text); }
+button.rowbtn[data-act="mute"]:hover:not(:disabled) { border-color: #f5c542; }
+button.rowbtn[data-act="solo"]:hover:not(:disabled) { border-color: var(--ok-ink); }
+button.rowbtn[data-act="random"]:hover:not(:disabled), button.rowbtn[data-act="left"]:hover:not(:disabled), button.rowbtn[data-act="right"]:hover:not(:disabled) { border-color: var(--accent); }
+button.rowbtn[data-act="mute"].on { background: #f5c542; border-color: #f5c542; color: #111; }
+button.rowbtn[data-act="solo"].on { background: var(--ok-ink); border-color: var(--ok-ink); color: var(--panel); }
+/* X as the top bar's All notes off button: red outline and letter */
+/* the ✕s (clear every step; every value of a parameter): as STORE and CLEAR PATTERN */
+button.rowbtn[data-act="clear"], button.rowbtn[data-act="autoclear"] { width: 20px; height: 20px; font-size: 11px; line-height: 18px; background: transparent; border-color: var(--bad); color: var(--bad); }
+button.rowbtn[data-act="clear"]:hover:not(:disabled), button.rowbtn[data-act="autoclear"]:hover:not(:disabled) { border-color: var(--bad); color: var(--bad); background: var(--danger-hover); }
+table.pat-edit td.beat, table.pat-edit th.beat { border-left: 2px solid var(--text); padding-left: 2px; }
+table.pat-edit th.beat { color: var(--text); }
+/* the step numbers: small circles, in the style of the M and S buttons; the step being played lights (app.js: .now) */
+table.pat-edit thead th { overflow: visible; } /* the step circles and their pulse are not clipped */
+.stepnum { display: block; margin: 1px auto 0; box-sizing: border-box; width: 16px; height: 16px; line-height: 14px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel2); font-size: 9px; font-weight: 700; text-align: center; }
+.stepnum.now { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.trig { display: block; position: relative; width: 100%; height: 26px; padding: 0; border-radius: 4px; background: var(--panel2); border: 1px solid var(--line); }
+button.trig:hover:not(:disabled) { border-color: var(--text); }
+/* while a step is dragged: the cursor of the knobs everywhere, and the grid does not react to the pointer (no hover borders) */
+body.vel-dragging, body.vel-dragging * { cursor: ns-resize !important; }
+body.vel-dragging #patEditGrid { pointer-events: none; }
+button.trig { touch-action: none; } /* a vertical drag sets the velocity (app.js), on touch screens too */
+/* the velocity while a step is dragged: a box above the step (the cells are too small for it at 64 steps) */
+.vel-tip { position: fixed; z-index: 50; transform: translate(-50%, -100%); pointer-events: none; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;
+  font-variant-numeric: tabular-nums; white-space: nowrap; background: var(--text); color: var(--bg); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+/* a trigger fills from the bottom with its velocity (--vel, 0 to 1, set by app.js): bright to the velocity, dark above it (127 = full) */
+button.trig.high, button.trig.low, .trig-key { background: linear-gradient(to top, var(--trig-high) calc(var(--vel, 1) * 100%), var(--trig-low) 0); }
+button.trig.high { border-color: var(--trig-high); }
+button.trig.low { border-color: var(--trig-low); }
+/* each instrument's steps in its own colour, as in the wizard's preview (the user's choice, 2026-11-26): the rows of the grid and of
+   its automation carry the instrument's colour (--c, app.js), and so does the hits panel while it is open on a step. The key under the
+   grid is neutral, as it stands for every instrument. */
+#patEditGrid tr[data-inst], #hitsPanel { --trig-high: var(--c, var(--accent)); --trig-low: color-mix(in srgb, var(--c, var(--accent)) 45%, var(--bg)); }
+:root[data-theme="light"] #patEditGrid tr[data-inst], :root[data-theme="light"] #hitsPanel { --trig-low: color-mix(in srgb, var(--c, var(--accent2)) 62%, #000); }
+.trig-key { --trig-high: var(--text); --trig-low: color-mix(in srgb, var(--text) 40%, var(--bg)); }
+.trig-key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-left: 6px; }
+.trig-key:first-child { margin-left: 0; }
+.trig-key.high { --vel: 1; } .trig-key.low { --vel: calc(80 / 127); }
+/* a later hit in the step (app.js sets --late, 1/12 to 11/12): a dark line where it plays; with no hit on the step itself the fill
+   starts at the line */
+button.trig.has-late::after, .trig-key.late-key::after { content: ''; position: absolute; top: 2px; bottom: 2px; left: calc(var(--late) * 100% - 1px); width: 2px; border-radius: 1px; background: var(--bg); pointer-events: none; }
+button.trig.late-only.high, button.trig.late-only.low { background: linear-gradient(to right, var(--panel2) calc(var(--late) * 100%), transparent 0), linear-gradient(to top, var(--trig-high) calc(var(--vel, 1) * 100%), var(--trig-low) 0); }
+.trig-key.late-key { position: relative; width: 18px; --late: .5; }
+/* the hits in a step (right-click on a step) */
+.hits-panel { position: fixed; z-index: 60; width: 320px; padding: 8px 10px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0, 0, 0, .4); }
+.hits-panel[hidden] { display: none; }
+.hits-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.hits-close { padding: 0 6px; min-height: 0; line-height: 18px; font-size: 12px; }
+.hits-ruler { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; }
+.hits-ruler .tw-cell:first-child { margin-right: 3px; } /* the hit on the step, a little apart from the twelfths after it */
+button.tw { display: block; width: 100%; height: 26px; padding: 0; border-radius: 3px; background: var(--panel2); border: 1px solid var(--line); }
+button.tw:hover { border-color: var(--text); }
+button.tw.main { border-color: var(--muted); }
+button.tw.on { background: var(--trig-high); border-color: var(--trig-high); }
+button.tw.silent { opacity: .35; cursor: not-allowed; } /* the unit keeps a later hit there but does not play it */
+button.tw.silent.on { opacity: 1; cursor: pointer; background: transparent; border: 1px dashed var(--trig-high); }
+button.trig.late-silent::after { background: repeating-linear-gradient(to bottom, var(--bg) 0 3px, transparent 3px 6px); }
+.tw-mark { display: block; height: 14px; text-align: center; font-size: 11px; color: var(--muted); }
+.hits-panel p { margin: 6px 0 0; }
+
+/* the change history at the end of the Help (CHANGES.md, js/changes.js) */
+.help-body .changes h4.release { margin: 18px 0 2px; font-size: 15px; }
+.help-body .changes h4.release .muted { font-weight: 400; margin-left: 6px; }
+.help-body .changes h5 { margin: 10px 0 2px; font-size: 13px; }
+.help-body .changes p { margin: 0 0 6px; }
