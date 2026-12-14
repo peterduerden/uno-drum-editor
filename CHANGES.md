@@ -2,6 +2,21 @@
 
 The version is in the title bar. Each release moves it on by 0.1.
 
+## 0.5
+Released Dec 14, 2026
+
+### REPEAT a pattern to a longer length
+A REPEAT menu above the grid: ×2, ×3, ×4 … (up to 64 steps), and “to 64”, each with its length in bars or beats for the Division. The pattern's steps, with their automation, are copied one after another and the length is set, so a 16-step pattern repeated ×2 is two bars of 32, and a 12-step one ×4 is 48.
+
+### Copy and paste steps, and copy a row
+Select steps by their numbers above the grid (click, drag, Shift-click), then COPY and PASTE (Ctrl+C, Ctrl+V): all 12 instruments, with velocities, later hits and automation, replacing what the steps had. The copy stays when you change pattern. Each instrument row has a copy button too: press it, then the paste button of the row it goes to.
+
+### UNDO
+Takes back the last REPEAT, paste, row paste, CLEAR PATTERN, R, ✕, ◀ or ▶ (Ctrl+Z), and sends the pattern as it was to the unit.
+
+### Exclude An for RANDOMISE
+A switch before RANDOMISE on the Kits tab. On, RANDOMISE (and R in a section) never picks An for Kick 1, Kick 2, Snare, Closed HH, Open HH and Clap: they get a random PCM sound (2 to 5) instead, so every element plays a PCM sound. It is off at first and remembered in the browser.
+
 ## 0.4
 Released Nov 28, 2026
 

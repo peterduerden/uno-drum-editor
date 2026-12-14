@@ -1432,10 +1432,10 @@ async function main() {
     const rb = await evaluate(`(() => { const t = document.getElementById('patEditGrid'); return [...t.querySelectorAll('tbody tr')].map(tr => {
       const bs = [...tr.querySelectorAll('button.rowbtn')], r = bs.map(b => b.getBoundingClientRect()), trigs = tr.querySelectorAll('button.trig'), s1 = trigs[0].getBoundingClientRect(), row = tr.getBoundingClientRect();
       const x = tr.querySelector('button.rowbtn[data-act=clear]'), xr = x.getBoundingClientRect(), last = trigs[trigs.length - 1].getBoundingClientRect(), xs = getComputedStyle(x), bad = getComputedStyle(document.querySelector('.topbar button.notes-off'));
-      return { labels: bs.map(b => b.textContent).join(''), acts: bs.map(b => b.dataset.act).join(','), sq: r.every((x, j) => Math.round(x.width) === (j === 5 ? 20 : 16) && Math.round(x.height) === (j === 5 ? 20 : 16)),
-        gap: Math.round(s1.left - r[4].right), xAfter: x.parentElement === tr.lastElementChild && xr.left > last.right && xr.left - last.right <= 10, xColour: xs.color === bad.color && xs.borderTopColor === bad.borderTopColor, fits: r.every(x => x.top >= row.top && x.bottom <= row.bottom), name: tr.querySelector('.inst-name').textContent }; }); })()`);
-    check(rb.length === 12 && rb.every(r => r.labels === 'MSR◀︎▶︎✕' && r.acts === 'mute,solo,random,left,right,clear' && r.xAfter && r.xColour && r.sq && r.fits && r.gap >= 0 && r.gap <= 10),
-      'each grid row has M, S, R, ◀ and ▶ after the name, right-aligned against step 1, and ✕ (red, as All notes off) after the last step (20 x 20; the others 16 x 16), all within the row: ' + JSON.stringify(rb[0]));
+      return { labels: bs.map(b => b.textContent).join(''), acts: bs.map(b => b.dataset.act).join(','), sq: r.every((x, j) => Math.round(x.width) === (j === 6 ? 20 : 16) && Math.round(x.height) === (j === 6 ? 20 : 16)),
+        gap: Math.round(s1.left - r[5].right), xAfter: x.parentElement === tr.lastElementChild && xr.left > last.right && xr.left - last.right <= 10, xColour: xs.color === bad.color && xs.borderTopColor === bad.borderTopColor, fits: r.every(x => x.top >= row.top && x.bottom <= row.bottom), name: tr.querySelector('.inst-name').textContent }; }); })()`);
+    check(rb.length === 12 && rb.every(r => r.labels === 'MSR◀︎▶︎✕' && r.acts === 'mute,solo,random,left,right,copy,clear' && r.xAfter && r.xColour && r.sq && r.fits && r.gap >= 0 && r.gap <= 10),
+      'each grid row has M, S, R, ◀, ▶ and the copy button after the name, right-aligned against step 1, and ✕ (red, as All notes off) after the last step (20 x 20; the others 16 x 16), all within the row: ' + JSON.stringify(rb[0]));
     const clearOk = await evaluate(`[...document.querySelectorAll('#patEditGrid tbody tr[data-inst]')].every(tr => tr.querySelector('button.rowbtn[data-act=clear]').disabled === !tr.querySelector('button.trig.low, button.trig.high, button.trig.on'))`);
     const someOff = await evaluate(`[...document.querySelectorAll('#patEditGrid button.rowbtn[data-act=clear]')].map(b => b.disabled ? 0 : 1).join('')`);
     check(clearOk, 'each row\'s ✕ can be pressed only when the row has steps: ' + someOff);
@@ -1539,6 +1539,52 @@ async function main() {
     const clearedSeq = await seqNow();
     check(JSON.stringify(cleared13) === JSON.stringify(wantClear) && clearedGrid && clearedSeq.len === '16' && clearedSeq.swing === '50' && clearedSeq.cols === 16 && / Changed here: \d+ clicks, all sent to the unit/.test(clearedSeq.info),
       'CLEAR PATTERN sends the length and swing (16, 50) and then every instrument empty, byte for byte as IK\'s editor, and the grid, Length and Swing show it: ' + JSON.stringify({ n: cleared13.length, first: cleared13[0], seq: [clearedSeq.len, clearedSeq.swing] }));
+    // UNDO (0.5): CLEAR PATTERN can be taken back until the pattern is changed in another way
+    check(!(await evaluate("document.getElementById('btnUndoPattern').disabled")), 'after CLEAR PATTERN, UNDO can be pressed');
+    // REPEAT (0.5): Kick 2 steps 1 HIGH and 3 LOW, Snare step 2 HIGH; REPEAT to 32 copies the 16 steps once more and sets the length
+    await evaluate(`${cell(8, 1)}.click(); ${cell(8, 3)}.click(); ${cell(8, 3)}.click(); ${cell(9, 2)}.click()`); await sleep(300); await fresh();
+    const undoAfterClick = await evaluate("document.getElementById('btnUndoPattern').disabled");
+    const repOpts = await evaluate("[...document.querySelectorAll('#patRepeat option')].map(o => o.value + '=' + o.textContent).join('|')");
+    await evaluate("(() => { const s = document.getElementById('patRepeat'); s.value = '32'; s.dispatchEvent(new Event('change')); })()"); await sleep(600);
+    const rep = { sent: hexes(await fresh()), k2: await gridRow(8), sn: await gridRow(9), seq: await seqNow() };
+    const k2_16 = 'H.L' + '.'.repeat(13), sn16 = '.H' + '.'.repeat(14);
+    check(undoAfterClick && repOpts.startsWith('=REPEAT|32=×2 → 32 (2 bars)|48=×3 → 48 (3 bars)|64=×4 → 64 (4 bars)') && rep.k2 === k2_16 + k2_16 && rep.sn === sn16 + sn16 && rep.seq.len === '32' && rep.seq.cols === 32
+      && rep.sent.length === 13 && rep.sent[0] === H + '36 03 10 20 32 F7' && /Repeated steps 1-16 ×2: 32 steps \(2 bars\)/.test(rep.seq.info),
+      'REPEAT ×2 (offered with ×3 and ×4, in bars) copies steps 1-16 to 17-32, sets Length 32, and sends the length and the 12 rows; a click in the grid had made CLEAR PATTERN no longer undoable: ' + JSON.stringify({ repOpts, k2: rep.k2, n: rep.sent.length, first: rep.sent[0] }));
+    await click('#btnUndoPattern'); await sleep(600);
+    const und = { sent: hexes(await fresh()), k2: await gridRow(8), seq: await seqNow(), dis: await evaluate("document.getElementById('btnUndoPattern').disabled") };
+    check(und.k2 === k2_16 && und.seq.len === '16' && und.sent[0] === H + '36 03 10 10 32 F7' && und.sent.length === 3 && und.dis && /Undone: REPEAT to 32 steps/.test(und.seq.info),
+      'UNDO takes REPEAT back: Length 16 and the rows as they were, sending the length and the two rows that changed; then it cannot be pressed: ' + JSON.stringify({ k2: und.k2, sent: und.sent }));
+    // COPY / PASTE: drag across the step numbers 1 to 4, COPY, click step number 9, PASTE: steps 9-12 get steps 1-4 (Replace)
+    const headAt = st => evaluate(`(() => { const th = document.querySelector('#patEditGrid thead th[data-step="${st}"]'); th.scrollIntoView({ block: 'center' }); const r = th.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+    const headPtr = (type, xy, shift) => evaluate(`(() => { const t = ${type === 'pointerdown' ? 'document.elementFromPoint(' + xy[0] + ', ' + xy[1] + ')' : 'window'}; t.dispatchEvent(new PointerEvent('${type}', { bubbles: true, button: 0, buttons: 1, pointerId: 1, clientX: ${xy[0]}, clientY: ${xy[1]}, shiftKey: ${!!shift} })); })()`);
+    await evaluate(`${cell(8, 10)}.click(); ${cell(8, 11)}.click()`); await sleep(300); await fresh(); // steps 10 and 11 to be replaced (11 by empty)
+    const hd1 = await headAt(1), hd4 = await headAt(4);
+    await headPtr("pointerdown", hd1); await headPtr("pointermove", hd4); await headPtr("pointerup", hd4);
+    const selCols = await evaluate("[...document.querySelectorAll('#patEditGrid thead th.sel')].map(t => t.dataset.step).join(',')");
+    const copyOk = !(await evaluate("document.getElementById('btnCopySteps').disabled")) && await evaluate("document.getElementById('btnPasteSteps').disabled");
+    await click('#btnCopySteps');
+    const hd9 = await headAt(9); await headPtr("pointerdown", hd9); await headPtr("pointerup", hd9);
+    await click('#btnPasteSteps'); await sleep(600);
+    const pst = { sent: hexes(await fresh()), k2: await gridRow(8), sn: await gridRow(9), info: await text('#patEditInfo'), sel: await evaluate("[...document.querySelectorAll('#patEditGrid thead th.sel')].map(t => t.dataset.step).join(',')") };
+    check(selCols === '1,2,3,4' && copyOk && pst.k2 === 'H.L.....H.L.....' && pst.sn === '.H.......H......' && pst.sent.length === 12 && pst.sel === '9,10,11,12' && /Pasted pattern \d+, steps 1-4 at step 9\./.test(pst.info),
+      'dragging across the step numbers 1-4 selects them; COPY, then step number 9 and PASTE puts them at 9-12 for every instrument, replacing what was there (step 11 emptied, step 10 LOW), and sends the 12 rows: ' + JSON.stringify({ selCols, k2: pst.k2, sn: pst.sn, n: pst.sent.length }));
+    await evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }))"); await sleep(600);
+    const pundo = { k2: await gridRow(8), sn: await gridRow(9), sent: hexes(await fresh()) };
+    check(pundo.k2 === 'H.L......HH.....' && pundo.sn === sn16 && pundo.sent.length === 2, 'Ctrl+Z takes the PASTE back (Kick 2 steps 10 and 11 again, the Snare as before), sending the two rows that changed: ' + JSON.stringify(pundo));
+    // the row copy button: copy on Kick 2, the others turn to paste; paste on Tom 1 (inst 1); a second press on the lit copy cancels
+    const copyBtns = () => evaluate("[...document.querySelectorAll('#patEditGrid button.rowbtn[data-act=copy]')].map(b => b.classList.contains('on') ? 'C' : b.classList.contains('paste') ? 'p' : 'c').join('')");
+    const c0 = await copyBtns();
+    await evaluate(`${rowBtn(8, 'copy')}.click()`); const c1 = await copyBtns();
+    await evaluate(`${rowBtn(8, 'copy')}.click()`); const c2 = await copyBtns();
+    check(c0 === 'c'.repeat(12) && c1.split('').filter(x => x === 'p').length === 11 && c1.includes('C') && c2 === 'c'.repeat(12) && (await fresh()).length === 0,
+      'the row copy button: pressed, it lights and the other 11 rows show paste; pressed again, all are copy again and nothing is sent: ' + JSON.stringify([c0, c1, c2]));
+    await evaluate(`${rowBtn(8, 'copy')}.click()`); await evaluate(`${rowBtn(1, 'copy')}.click()`); await sleep(400);
+    const rc = { t1: await gridRow(1), k2: await gridRow(8), sent: hexes(await fresh()), btns: await copyBtns(), undo: !(await evaluate("document.getElementById('btnUndoPattern').disabled")) };
+    check(rc.t1 === rc.k2 && rc.t1 === 'H.L......HH.....' && rc.sent.length === 1 && rc.sent[0].startsWith(H + '36 03 11 ') && rc.btns === 'c'.repeat(12) && rc.undo,
+      'pasting Kick 2\'s row onto Tom 1 copies its steps, sends Tom 1 (36 03 11), turns every button back to copy, and can be undone: ' + JSON.stringify(rc));
+    await click('#btnUndoPattern'); await sleep(400); await fresh();
+    check(await gridRow(1) === '.'.repeat(16), 'UNDO takes the row paste back (Tom 1 empty again)');
     // the pattern WIZARD: a dialog with the styles and a preview; the dice change the unlocked instruments only; LOAD INTO GRID sends
     // the pattern as CLEAR PATTERN does (36 03 10 LL SS, then the 12 instruments) and the style's Division (CC 12)
     const divBefore = await evaluate(`document.querySelector('#seqDivision button[aria-pressed="true"]').dataset.index`);
@@ -1923,7 +1969,7 @@ async function main() {
       'RESTORE of that archive stores the patterns as STORE does (part 00 first, flagged 60, then the instruments with steps) and reads them back the same: ' + JSON.stringify([prDone.sent[ip + 1], prDone.sent[ip + 2], prDone.st.info]));
     await click('#bulkCancel'); await sleep(600); await fresh(); // the pattern read after it is selected again
     // RESET and RANDOM (right of the Kit row): CCs rsent at once, sound first for each element
-    const kitToolBox = await evaluate(`(() => { const t = document.getElementById('kitTools'), row = t.parentElement.getBoundingClientRect(), r = t.getBoundingClientRect(), b = [...t.querySelectorAll('button')];
+    const kitToolBox = await evaluate(`(() => { const t = document.getElementById('kitTools'), row = t.parentElement.getBoundingClientRect(), r = t.getBoundingClientRect(), b = [...t.querySelectorAll('button:not(.toggle)')];
       return { labels: b.map(x => x.textContent).join(','), right: Math.abs(row.right - r.right) <= 2, sameRow: Math.abs(r.top - document.getElementById('btnStoreKit').getBoundingClientRect().top) <= 4 }; })()`);
     check(kitToolBox.labels === 'RANDOMISE,RESET' && kitToolBox.right && kitToolBox.sameRow, 'RANDOMISE and RESET are on the Kit row with STORE, at its right end: ' + JSON.stringify(kitToolBox));
     const ccOf = h => { const b = h.split(' ').map(x => parseInt(x, 16)); return b[0] === 0xB9 ? [b[1], b[2]] : null; };
@@ -1963,6 +2009,21 @@ async function main() {
     }
     check(randomProblems.length === 0 && /^Kit randomised at /.test(await text('#kitInfo')),
       'RANDOMISE (8 times) sends a sound 1-5 for each element, then random values for its controls: all of them with An on the analog elements, only Tune and Decay with a PCM sound, never a Level: ' + JSON.stringify(randomProblems.slice(0, 5)));
+    // Exclude An (beside RANDOMISE): off at first; on, the analog elements never get An (sound 1), the others still get 1-5; kept in the browser
+    const exOff = await evaluate(`document.getElementById('randExcludeAn').getAttribute('aria-checked')`);
+    await click('#randExcludeAn'); await fresh();
+    const exSounds = {};
+    for (let k = 0; k < 12; k++) {
+      await click('#btnRandomKit'); await sleep(60);
+      const xs = hexes(await fresh()).map(ccOf).filter(Boolean);
+      for (const e of P.ELEMENTS) { const hit = xs.find(([c]) => c === e.sound); if (hit) (exSounds[e.id] = exSounds[e.id] || new Set()).add(hit[1]); }
+    }
+    const exAn = P.ELEMENTS.filter(e => e.analog && exSounds[e.id] && exSounds[e.id].has(1)).map(e => e.id);
+    const exPcmOne = P.ELEMENTS.some(e => !e.analog && exSounds[e.id] && exSounds[e.id].has(1));
+    const exKept = await evaluate(`localStorage.getItem('uno-editor-exclude-an')`), exInfo = await text('#kitInfo');
+    await click('#randExcludeAn'); await fresh();
+    check(exOff === 'false' && exAn.length === 0 && exPcmOne && exKept === 'true' && /PCM only, no An/.test(exInfo) && P.ELEMENTS.every(e => exSounds[e.id]),
+      'Exclude An: off at first; on, 12 RANDOMISEs never give An to Kick 1, Kick 2, Snare, the hi-hats or Clap (the PCM-only elements still get sound 1), kept in the browser: ' + JSON.stringify({ exOff, exAn, exPcmOne, exKept, exInfo }));
     // M, S and R in each Kits section: M and S are the pattern grid's Mute and Solo (one state, shown on both tabs); R randomises one element
     const secBtns = await evaluate(`[...document.querySelectorAll('#sections .section')].map(s => [...s.querySelectorAll('.sec-head button.rowbtn')].map(b => b.textContent).join('')).join(',')`);
     const bothOn = (ii, act) => evaluate(`[...document.querySelectorAll('button.rowbtn[data-inst="${ii}"][data-act="${act}"]')].map(b => b.classList.contains('on') + ':' + (b.closest('#sections') ? 'kits' : 'grid')).sort().join(',')`);

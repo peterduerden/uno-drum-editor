@@ -287,9 +287,16 @@
     kitInfo('Kit reset at ' + clockTime(new Date()) + ': every Level 127, sound 1 (An), Tune 64 and Decay 127 (with the usual exceptions), sent to the unit. Press STORE to keep it.');
   };
   // RANDOMISE: a random sound for each element (1 to 5), then random values for the controls that sound has: all of them with An on the
-  // analog elements, Tune and Decay with a PCM sound. The Levels (mixer) are left as they are.
+  // analog elements, Tune and Decay with a PCM sound. The Levels (mixer) are left as they are. With Exclude An on (the user, 2026-12-11;
+  // kept in the browser), the analog elements (Kick 1, Kick 2, Snare, Closed and Open HH, Clap) get a PCM sound, 2 to 5, so every
+  // element ends up on a PCM sound. It holds for R in a section too.
+  const excludeAn = $('randExcludeAn');
+  const excludeAnOn = () => excludeAn.dataset.state === 'on';
+  const showExcludeAn = on => { excludeAn.dataset.state = on ? 'on' : 'off'; excludeAn.setAttribute('aria-checked', String(on)); };
+  showExcludeAn(store.get('uno-editor-exclude-an') === true);
+  excludeAn.onclick = () => { const on = !excludeAnOn(); showExcludeAn(on); store.set('uno-editor-exclude-an', on); };
   function randomiseElement(e) {
-    const sound = 1 + randInt(SOUND_COUNT);
+    const sound = e.analog && excludeAnOn() ? 2 + randInt(SOUND_COUNT - 1) : 1 + randInt(SOUND_COUNT);
     userSet(e.sound, sound, true);
     for (const p of P.paramsFor(e, sound)) {
       if (p.id === 'level') continue;
@@ -299,7 +306,7 @@
   $('btnRandomKit').onclick = () => {
     if (!kitButtonsOk()) return;
     for (const e of P.ELEMENTS) randomiseElement(e);
-    kitInfo('Kit randomised at ' + clockTime(new Date()) + ': sounds and knobs (not the Levels), sent to the unit. Press STORE to keep it.');
+    kitInfo('Kit randomised at ' + clockTime(new Date()) + ': sounds' + (excludeAnOn() ? ' (PCM only, no An)' : '') + ' and knobs (not the Levels), sent to the unit. Press STORE to keep it.');
   };
 
   // The mixer and the pads run in one row of twelve: Kick 1 to Clap (the unit's bottom row), then Tom 1 to Cymbal (its top row).
@@ -1048,13 +1055,14 @@
   const trigUi = (b, e = patEdit) => setTrigUi(b, e.rows.get(+b.dataset.inst)[0].get(+b.dataset.step), hitOf(e, +b.dataset.inst, +b.dataset.step));
   function patEditInfo() {
     const e = patEdit;
+    patToolsUi();
     if (!e) { $('patEditInfo').textContent = L.output ? 'The pattern has not been read yet.' : 'Not read yet: press Connect.'; return; }
     const rec = unitPatterns.get(e.pattern), name = rec && rec.name ? ' “' + rec.name + '”' : '';
     $('patEditInfo').textContent = 'Pattern ' + e.pattern + name + ': ' + e.length + ' step' + (e.length === 1 ? '' : 's') + ', swing ' + e.swing + (e.how === 'unit' ? ', sent by the unit at ' : e.how === 'file' ? ', loaded from “' + e.file + '” at ' : e.how === 'wizard' ? ', made by the wizard (' + e.wizard + ') at ' : ', read from the unit at ') + clockTime(e.at) + '.' +
       (e.missing.length ? ' Not received: ' + e.missing.map(partName).join(', ') + ' (shown empty; see the MIDI panel).' : '') +
       (e.edited ? ' Changed here: ' + e.edited + ' click' + (e.edited === 1 ? '' : 's') + (patSend.queue.size || patSend.busy ? ', sending…' : e.failed ? '' : e.stored && e.stored.clicks === e.edited ? ', all sent to the unit.' : ', all sent to the unit (the pattern being edited: press STORE to keep it).') : '') +
       (e.stored ? ' The unit said at ' + clockTime(e.stored.at) + ' that a pattern was stored (34 03 ' + e.stored.bytes + ')' + (e.edited > e.stored.clicks ? ', ' + (e.edited - e.stored.clicks) + ' click' + (e.edited - e.stored.clicks === 1 ? '' : 's') + ' ago' : '') + '.' : '') +
-      (e.failed ? ' Not sent: ' + e.failed + '.' : '') +
+      (e.failed ? ' Not sent: ' + e.failed + '.' : '') + (e.note ? ' ' + e.note : '') +
       (d => d.known ? ' Lines every ' + d.steps + ' steps: Division ' + d.name + '.' : ' Lines every 4 steps: the Division is not known yet (turn DIVISION on the unit, or set it beside the Pattern list).')(stepsPerBeat());
   }
   function renderPatEdit() {
@@ -1066,7 +1074,7 @@
     t.style.setProperty('--steps', e.length);
     const per = stepsPerBeat().steps;
     const head = el('tr'); head.appendChild(el('th', 'inst', ''));
-    for (let s = 1; s <= e.length; s++) { const th = el('th', (s - 1) % per ? '' : 'beat'); th.appendChild(el('span', 'stepnum', String(s))); head.appendChild(th); }
+    for (let s = 1; s <= e.length; s++) { const th = el('th', (s - 1) % per ? '' : 'beat'); th.dataset.step = s; th.appendChild(el('span', 'stepnum', String(s))); head.appendChild(th); }
     head.appendChild(el('td', 'endcol'));
     const thead = el('thead'); thead.appendChild(head); t.appendChild(thead);
     const body = el('tbody');
@@ -1089,7 +1097,7 @@
       for (const a of ROW_ACTS) if (a[0] !== 'clear') btns.appendChild(rowBtn(a));
       box.appendChild(btns); th.appendChild(box); tr.appendChild(th);
       for (let s = 1; s <= e.length; s++) {
-        const td = el('td', (s - 1) % per ? '' : 'beat'), b = el('button', 'trig');
+        const td = el('td', (s - 1) % per ? '' : 'beat'), b = el('button', 'trig'); td.dataset.step = s;
         b.type = 'button'; b.dataset.inst = ii; b.dataset.step = s;
         trigUi(b, e);
         td.appendChild(b); tr.appendChild(td);
@@ -1100,7 +1108,7 @@
     }
     t.appendChild(body);
     for (const ii of P.PATTERN_ROWS) rowStateUi(ii, e); // once the rows are in the table
-    mixUi(); stepUi();
+    mixUi(); stepUi(); selUi(); rowCopyUi();
     if (hitsAt) { const nb = t.querySelector('button.trig[data-inst="' + hitsAt.ii + '"][data-step="' + hitsAt.s + '"]'); if (nb && hitsAt.e === e) { hitsAt.b = nb; hitsUi(); } else closeHits(); }
   }
   // The six buttons of each instrument row (the user's design, 2026-11-17): M S R ◀ ▶ after its name, ✕ after its last step. M and S change the instrument's Level (its first
@@ -1110,6 +1118,7 @@
     ['mute', 'M', 'mute (Level to 0, and back)'], ['solo', 'S', 'solo (the other instruments’ Levels to 0, and back)'],
     ['random', 'R', 'random: clear its steps (not its automation), then 1 to 16 random steps at HIGH'], ['clear', '✕', 'clear every step'],
     ['left', '◀︎', 'shift every step left (step 1 goes to the last step)'], ['right', '▶︎', 'shift every step right (the last step goes to step 1)'],
+    ['copy', '', 'copy this row: then press the paste button of the row it goes to'],
   ];
   // Mute and Solo. An instrument is heard when it is soloed, or, when nothing is soloed, when it is not muted (so Solo wins over Mute
   // on the same instrument). An instrument that goes quiet has its Level set to 0 and the value it had kept; it gets that back when it
@@ -1160,6 +1169,7 @@
   // length. Steps beyond the length (kept from a longer length) are left as they are.
   function rowEdit(act, ii) {
     const e = patEdit, blocks = e.rows.get(ii), n = e.length;
+    keepUndo({ random: 'R', clear: '✕', left: '◀', right: '▶' }[act] + ' on ' + partName(ii));
     if (act === 'clear') for (const m of [...blocks, ...e.hits.get(ii)]) m.clear();
     if (act === 'random') { blocks[0].clear(); e.hits.get(ii)[0].clear(); } // the trigs only: the automation stays on its steps (the user, 2026-11-24)
     if (act === 'random') {
@@ -1179,7 +1189,7 @@
     e.edited++;
     for (const b of document.querySelectorAll('#patEditGrid button.trig[data-inst="' + ii + '"]')) trigUi(b);
     if (autoInst === ii) renderPatEdit(); else autoHasUi(ii, e); // the automation moved or went with the steps
-    hitsUi(); queuePatternWrite(ii);
+    hitsUi(); undoDone(); queuePatternWrite(ii);
   }
   // Dragging a step up or down sets its velocity, as dragging a knob turns it (0.8 a pixel, 0.2 with Shift), so the drag can go well
   // beyond the cell; an empty step starts at 0, and 0 empties it. The value shows in a box above the step while dragging; it is sent
@@ -1230,6 +1240,7 @@
     if (rb && patEdit) {
       const ii = +rb.dataset.inst, act = rb.dataset.act;
       if (act === 'mute' || act === 'solo') { toggleMix(act, ii); return; }
+      if (act === 'copy') { rowCopyClick(ii); return; }
       if (patEdit.missing.includes(ii)) { patEdit.failed = partName(ii) + ' was not received from the unit, so it is not changed (read the pattern again)'; patEditInfo(); return; }
       if (act === 'autoclear') { autoClear(ii, +rb.dataset.k); return; }
       rowEdit(act, ii); return;
@@ -1522,15 +1533,206 @@
   function clearPattern() {
     const e = patEdit;
     if (!e) { patEditInfo(); return; }
+    keepUndo('CLEAR PATTERN');
     for (const blocks of [...e.rows.values(), ...e.hits.values()]) for (const m of blocks) m.clear();
     e.missing = []; e.edited++; e.failed = null;
     e.length = 16; e.swing = 50;
     applyValue(13, 15, 'editor'); applyValue(9, 50, 'editor'); // Length and Swing beside the Pattern list (sent in 36 03 10, not as CCs)
-    renderPatEdit();
+    undoDone(); renderPatEdit();
     queuePatternWrite(0);
     for (let ii = 1; ii <= 12; ii++) queuePatternWrite(ii);
   }
   $('btnClearPattern').onclick = clearPattern;
+  var patToolsReady = false; // (var: the grid can be drawn before this part has run)
+  // ------------------------------------------------------------ REPEAT, COPY / PASTE, the row copy, UNDO (the user's design, 2026-12-11)
+  // Steps are copied with every block of the instrument (the velocity and the automation) and their later hits. A paste replaces
+  // what the steps had, empty steps too (Replace only). Each is sent as CLEAR PATTERN is: the rows (and the length, part 0), at once.
+  const cloneBlocks = bl => bl.map(m => new Map([...m].map(([k, v]) => [k, v && typeof v === 'object' ? Object.assign({}, v) : v])));
+  const blockIds = ii => P.PATTERN_BLOCKS[P.ELEMENTS[ii - 1].id] || P.PATTERN_BLOCKS.default;
+  const missingNote = e => e.missing.length ? partName(e.missing[0]) + (e.missing.length > 1 ? ' and ' + (e.missing.length - 1) + ' more' : '') + ' were not received from the unit (read the pattern again)' : '';
+  /** steps from..from+n-1 of every instrument, as offsets 0..n-1: { n, rows: Map(ii -> [Map]), hits: Map(ii -> [Map]) } */
+  function copySteps(e, from, n) {
+    const take = bl => bl.map(m => new Map([...m].filter(([s]) => s >= from && s < from + n).map(([s, v]) => [s - from, v && typeof v === 'object' ? Object.assign({}, v) : v])));
+    return { n, rows: new Map(P.PATTERN_ROWS.map(ii => [ii, take(e.rows.get(ii))])), hits: new Map(P.PATTERN_ROWS.map(ii => [ii, take(e.hits.get(ii))])) };
+  }
+  /** a copy into steps at.. (not past limit), replacing what they had; returns how many steps went in */
+  function pasteSteps(e, clip, at, limit) {
+    const n = Math.max(0, Math.min(clip.n, limit - at + 1));
+    for (const ii of P.PATTERN_ROWS) for (const [map, from] of [[e.rows.get(ii), clip.rows.get(ii)], [e.hits.get(ii), clip.hits.get(ii)]]) {
+      map.forEach((m, k) => {
+        for (let s = at; s < at + n; s++) m.delete(s);
+        for (const [o, v] of from[k]) if (o < n) m.set(at + o, v && typeof v === 'object' ? Object.assign({}, v) : v);
+      });
+    }
+    return n;
+  }
+  const sendAll = (withLength) => { if (withLength) queuePatternWrite(0); for (const ii of P.PATTERN_ROWS) queuePatternWrite(ii); };
+
+  // UNDO: one level. The state before the last block operation; it can be undone only while the pattern is as that operation left it
+  // (no click, drag or length change since, and no new reading).
+  let patUndo = null;
+  function keepUndo(what) {
+    const e = patEdit;
+    patUndo = { e, what, length: e.length, swing: e.swing, rows: new Map([...e.rows].map(([ii, bl]) => [ii, cloneBlocks(bl)])), hits: new Map([...e.hits].map(([ii, bl]) => [ii, cloneBlocks(bl)])), after: null };
+  }
+  const undoDone = () => { const e = patEdit; if (patUndo && patUndo.e === e) patUndo.after = { edited: e.edited, length: e.length, swing: e.swing }; patToolsUi(); };
+  const canUndo = () => { const u = patUndo, e = patEdit; return !!(u && e && u.e === e && u.after && u.after.edited === e.edited && u.after.length === e.length && u.after.swing === e.swing); };
+  function undoPattern() {
+    if (!canUndo()) return;
+    const u = patUndo, e = patEdit, same = (x, y) => JSON.stringify(x.map(m => [...m])) === JSON.stringify(y.map(m => [...m]));
+    const rows = P.PATTERN_ROWS.filter(ii => !same(e.rows.get(ii), u.rows.get(ii)) || !same(e.hits.get(ii), u.hits.get(ii)));
+    const lenSw = e.length !== u.length || e.swing !== u.swing;
+    for (const ii of P.PATTERN_ROWS) { e.rows.set(ii, u.rows.get(ii)); e.hits.set(ii, u.hits.get(ii)); }
+    e.length = u.length; e.swing = u.swing; e.edited++; e.failed = null; e.note = 'Undone: ' + u.what + '.';
+    patUndo = null;
+    if (lenSw) { applyValue(13, e.length - 1, 'editor'); applyValue(9, e.swing, 'editor'); }
+    if (patSel && Math.max(patSel.a, patSel.b) > e.length) patSel = null;
+    renderPatEdit();
+    if (lenSw) queuePatternWrite(0);
+    for (const ii of rows) queuePatternWrite(ii);
+  }
+  $('btnUndoPattern').onclick = undoPattern;
+
+  // REPEAT: steps 1 to the length, again and again to n steps (the last copy cut short when n is not a multiple). Steps past the
+  // old length that the unit kept from a longer one are replaced, up to n.
+  const barSteps = () => 4 * stepsPerBeat().steps; // a bar: 4 beats (12 steps in 3/4, 16 in 4/4, 24 in 6/8, 32 in 4/8)
+  function lengthWords(n) {
+    const bar = barSteps(), per = stepsPerBeat().steps;
+    return n % bar === 0 ? n / bar + ' bar' + (n === bar ? '' : 's') : n % per === 0 ? n / per + ' beats' : '';
+  }
+  function repeatPattern(n) {
+    const e = patEdit, L = e ? e.length : 0;
+    if (!e || n <= L || n > 64) return;
+    if (e.missing.length) { e.failed = 'REPEAT not done: ' + missingNote(e); patEditInfo(); return; }
+    const times = n / L, kept = P.PATTERN_ROWS.some(ii => e.rows.get(ii).some(m => [...m.keys()].some(s => s > L && s <= n)));
+    keepUndo('REPEAT to ' + n + ' steps');
+    const clip = copySteps(e, 1, L);
+    for (let at = L + 1; at <= n; at += L) pasteSteps(e, clip, at, n);
+    e.length = n; e.edited++; e.failed = null;
+    e.note = 'Repeated steps 1-' + L + ' ' + (Number.isInteger(times) ? '×' + times : 'to step ' + n) + ': ' + n + ' steps' + (lengthWords(n) ? ' (' + lengthWords(n) + ')' : '') + (kept ? ', replacing the steps kept past ' + L : '') + '.';
+    if (patSel && Math.max(patSel.a, patSel.b) > e.length) patSel = null;
+    applyValue(13, n - 1, 'editor'); // Length beside the Pattern list (sent in 36 03 10, as CLEAR PATTERN does)
+    undoDone(); renderPatEdit(); sendAll(true);
+  }
+  // REPEAT (the user, 2026-12-11), in the grid's toolbar: the pattern's steps copied round to a longer length (×2, ×3 … or to 64)
+  $('patRepeat').onchange = () => { const s = $('patRepeat'), n = +s.value; s.value = ''; if (n) repeatPattern(n); };
+  function repeatUi() {
+    const s = $('patRepeat'); if (!s) return;
+    const e = patEdit, L = e ? e.length : 0, opts = [['', 'REPEAT']];
+    if (e && L < 64) {
+      for (let k = 2; k <= 8 && L * k <= 64; k++) opts.push([String(L * k), '×' + k + ' → ' + (L * k) + (lengthWords(L * k) ? ' (' + lengthWords(L * k) + ')' : '')]);
+      if (64 % L) opts.push(['64', 'to 64' + (lengthWords(64) ? ' (' + lengthWords(64) + ')' : '')]);
+    }
+    const key = opts.map(o => o.join('=')).join('|');
+    if (s.dataset.key !== key) { s.innerHTML = ''; for (const [v, t] of opts) s.appendChild(new Option(t, v)); s.dataset.key = key; }
+    s.value = ''; s.disabled = !e || L >= 64;
+  }
+
+  // COPY / PASTE: steps chosen by their numbers above the grid (a click, a drag across them, Shift-click to extend), for all 12
+  // instruments. The copy is kept when the pattern changes. PASTE puts it from the first step selected on.
+  let patSel = null, patClip = null, selDrag = false;
+  const selRange = () => patSel ? [Math.min(patSel.a, patSel.b), Math.max(patSel.a, patSel.b)] : null;
+  function selUi() {
+    if (!patToolsReady) return;
+    const r = selRange(), t = $('patEditGrid');
+    for (const c of t.querySelectorAll('th[data-step], td[data-step]')) c.classList.toggle('sel', !!r && +c.dataset.step >= r[0] && +c.dataset.step <= r[1]);
+    patToolsUi();
+  }
+  const headStep = ev => { const th = ev.target.closest && ev.target.closest('#patEditGrid thead th[data-step]'); return th ? +th.dataset.step : null; };
+  $('patEditGrid').addEventListener('pointerdown', ev => {
+    const s = headStep(ev); if (s == null || !patEdit || ev.button !== 0) return;
+    ev.preventDefault();
+    if (ev.shiftKey && patSel) patSel.b = s;
+    else if (patSel && patSel.a === s && patSel.b === s) { patSel = null; selUi(); return; } // a click on the one step selected: none
+    else patSel = { a: s, b: s };
+    selDrag = true; selUi();
+  });
+  window.addEventListener('pointermove', ev => {
+    if (!selDrag || !patSel) return;
+    const t = document.elementFromPoint(ev.clientX, ev.clientY), th = t && t.closest('#patEditGrid thead th[data-step]');
+    if (th && +th.dataset.step !== patSel.b) { patSel.b = +th.dataset.step; selUi(); }
+  });
+  window.addEventListener('pointerup', () => { selDrag = false; });
+  function copySel() {
+    const e = patEdit, r = selRange(); if (!e || !r) return;
+    if (e.missing.length) { e.failed = 'COPY not done: ' + missingNote(e); patEditInfo(); return; }
+    patClip = copySteps(e, r[0], r[1] - r[0] + 1); patClip.from = 'pattern ' + e.pattern + ', step' + (r[0] === r[1] ? ' ' + r[0] : 's ' + r[0] + '-' + r[1]);
+    e.note = 'Copied ' + patClip.from + ' (' + patClip.n + ' step' + (patClip.n === 1 ? '' : 's') + ', all 12 instruments).';
+    patEditInfo();
+  }
+  function pasteSel() {
+    const e = patEdit, r = selRange(); if (!e || !r || !patClip) return;
+    if (e.missing.length) { e.failed = 'PASTE not done: ' + missingNote(e); patEditInfo(); return; }
+    keepUndo('PASTE at step ' + r[0]);
+    const n = pasteSteps(e, patClip, r[0], e.length);
+    e.edited++; e.failed = null;
+    e.note = 'Pasted ' + patClip.from + ' at step ' + r[0] + (n < patClip.n ? ' (' + n + ' of its ' + patClip.n + ' steps: the rest would go past the length, ' + e.length + ')' : '') + '.';
+    patSel = { a: r[0], b: r[0] + n - 1 };
+    undoDone(); renderPatEdit(); sendAll(false);
+  }
+  $('btnCopySteps').onclick = copySel;
+  $('btnPasteSteps').onclick = pasteSel;
+
+  // The row copy button (after ▶): press it to copy that row; the other rows' buttons then paste it (all its steps, with the
+  // automation of the parameters both instruments have; the others are cleared). Pressing the lit copy button again, or Esc, cancels.
+  let rowCopy = null; // { e, ii }
+  const ICON_COPY = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1"/><path d="M8.5 1.5h-6a1 1 0 0 0-1 1v6"/></svg>';
+  const ICON_PASTE = '<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="2.5" width="8" height="8.5" rx="1"/><path d="M4.5 1.5h3v2h-3z"/></svg>';
+  function rowCopyUi() {
+    if (!patToolsReady) return;
+    if (rowCopy && rowCopy.e !== patEdit) rowCopy = null;
+    for (const b of $('patEditGrid').querySelectorAll('button.rowbtn[data-act="copy"]')) {
+      const ii = +b.dataset.inst, name = P.ELEMENTS[ii - 1].name, src = rowCopy && rowCopy.ii, mode = src == null ? 'copy' : src === ii ? 'on' : 'paste';
+      b.innerHTML = mode === 'paste' ? ICON_PASTE : ICON_COPY;
+      b.classList.toggle('on', mode === 'on'); b.classList.toggle('paste', mode === 'paste'); b.setAttribute('aria-pressed', String(mode === 'on'));
+      b.title = mode === 'copy' ? name + ': copy this row (then press the paste button of the row it goes to)' : mode === 'on' ? name + ' is copied: press again to cancel (or Esc)' : name + ': paste ' + P.ELEMENTS[src - 1].name + '’s row here (all its steps; replaces this row)';
+      b.setAttribute('aria-label', b.title);
+    }
+  }
+  function rowCopyClick(ii) {
+    const e = patEdit;
+    if (rowCopy && rowCopy.e === e && rowCopy.ii === ii) { rowCopy = null; rowCopyUi(); return; }
+    if (!rowCopy || rowCopy.e !== e) {
+      if (e.missing.includes(ii)) { e.failed = partName(ii) + ' was not received from the unit, so it is not copied (read the pattern again)'; patEditInfo(); return; }
+      rowCopy = { e, ii }; rowCopyUi(); return;
+    }
+    const src = rowCopy.ii; rowCopy = null;
+    if (e.missing.includes(ii)) { e.failed = partName(ii) + ' was not received from the unit, so it is not changed (read the pattern again)'; patEditInfo(); rowCopyUi(); return; }
+    keepUndo(partName(src) + ' pasted onto ' + partName(ii));
+    const sIds = blockIds(src), dIds = blockIds(ii), sr = e.rows.get(src), sh = e.hits.get(src);
+    e.rows.set(ii, dIds.map(id => sIds.includes(id) ? cloneBlocks([sr[sIds.indexOf(id)]])[0] : new Map()));
+    e.hits.set(ii, dIds.map(id => sIds.includes(id) ? cloneBlocks([sh[sIds.indexOf(id)]])[0] : new Map()));
+    const lost = sIds.filter(id => !dIds.includes(id) && sr[sIds.indexOf(id)].size);
+    e.edited++; e.failed = null;
+    e.note = partName(src) + '’s row pasted onto ' + partName(ii) + (lost.length ? ' (' + partName(ii) + ' has no ' + lost.join(', ') + ' automation: left out)' : '') + '.';
+    undoDone(); renderPatEdit(); queuePatternWrite(ii);
+  }
+
+  function patToolsUi() {
+    if (!patToolsReady) return;
+    const e = patEdit, r = selRange();
+    $('btnCopySteps').disabled = !e || !r;
+    $('btnPasteSteps').disabled = !e || !r || !patClip;
+    $('btnPasteSteps').title = patClip ? 'Paste ' + patClip.from + ' (' + patClip.n + ' step' + (patClip.n === 1 ? '' : 's') + ', all 12 instruments) from the first step selected on (Ctrl+V). It replaces what those steps had, empty steps too; what would go past the pattern\'s length is left out. Sent to the unit at once; UNDO takes it back.' : 'Nothing copied yet: select steps by their numbers above the grid and press COPY (Ctrl+C).';
+    const u = canUndo();
+    $('btnUndoPattern').disabled = !u;
+    $('btnUndoPattern').title = u ? 'Undo ' + patUndo.what + ' (Ctrl+Z): the pattern as it was, sent to the unit.' : 'Takes back the last REPEAT, PASTE, row paste, CLEAR PATTERN, R, ✕, ◀ or ▶ (Ctrl+Z), until the pattern is changed in another way.';
+    repeatUi();
+  }
+  // Ctrl+C, Ctrl+V and Ctrl+Z (⌘ on a Mac) on the Patterns tab, when not typing; Esc drops the selection and a row copy
+  document.addEventListener('keydown', ev => {
+    if (!patEdit || $('patEditWrap').hidden || !$('patEditWrap').offsetParent) return;
+    const t = ev.target, typing = t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName)) && !(t.tagName === 'INPUT' && /^(button|checkbox|radio|range)$/.test(t.type));
+    if (typing || document.querySelector('dialog[open]')) return;
+    if (ev.key === 'Escape' && (patSel || rowCopy) && !hitsAt) { patSel = null; rowCopy = null; selUi(); rowCopyUi(); return; }
+    if (!(ev.ctrlKey || ev.metaKey) || ev.altKey) return;
+    const k = ev.key.toLowerCase();
+    if (k === 'c' && selRange() && !String(getSelection())) { ev.preventDefault(); copySel(); }
+    else if (k === 'v' && selRange() && patClip) { ev.preventDefault(); pasteSel(); }
+    else if (k === 'z' && !ev.shiftKey && canUndo()) { ev.preventDefault(); undoPattern(); }
+  });
+  patToolsReady = true;
+
   const patWritesDone = async () => { for (let i = 0; i < 200 && (patSend.busy || patSend.queue.size); i++) await new Promise(r => setTimeout(r, 20)); };
 
   // ------------------------------------------------------------ STORE (Patterns tab)

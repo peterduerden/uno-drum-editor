@@ -113,7 +113,8 @@ input[type=number] { width: 80px; }
 }
 @supports not selector(::-webkit-slider-runnable-track) { .swing .swing-val { position: static; display: inline-block; color: var(--text); } .swing { display: flex; width: auto; } .swing input[type=range] { width: 60px; } }
 button.store-btn { border-color: var(--bad); color: var(--bad); }
-.kit-tools { margin-left: auto; display: flex; gap: 8px; flex: none; } /* RANDOM and RESET, at the right of the Kit row */
+.kit-tools { margin-left: auto; display: flex; gap: 8px; flex: none; align-items: center; }
+.kit-opt { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; font-size: 12px; white-space: nowrap; } /* RANDOM and RESET, at the right of the Kit row */
 /* the STORE dialog's warning (M or S on when a kit is stored): first, in the colour of "not yet checked", after a round i */
 .store-warn { display: flex; gap: 8px; align-items: flex-start; color: var(--warn); font-weight: 400; margin: 0 0 12px; }
 .store-warn[hidden] { display: none; }
@@ -407,7 +408,7 @@ table.obs.pattern-parts .mono { font: 11px/1.4 ui-monospace, Consolas, monospace
 .pat-edit-wrap { overflow-x: auto; }
 table.pat-edit { width: 100%; min-width: calc(226px + var(--steps, 16) * 20px); table-layout: fixed; border-collapse: separate; border-spacing: 2px; }
 table.pat-edit th { font-size: 11px; font-weight: 400; color: var(--muted); text-align: center; padding: 0 0 2px; font-variant-numeric: tabular-nums; overflow: hidden; }
-table.pat-edit th.inst { width: 182px; text-align: left; white-space: nowrap; color: var(--text); font-size: 12px; padding: 0 4px 0 6px; border-left: 4px solid var(--c, transparent); position: sticky; left: 0; z-index: 1; background: var(--panel); }
+table.pat-edit th.inst { width: 200px; text-align: left; white-space: nowrap; color: var(--text); font-size: 12px; padding: 0 4px 0 6px; border-left: 4px solid var(--c, transparent); position: sticky; left: 0; z-index: 1; background: var(--panel); }
 table.pat-edit thead th.inst { border-left-color: transparent; }
 table.pat-edit td { padding: 0; }
 /* the instrument's name, then its six buttons (M S R X < >) right-aligned against step 1 */
@@ -507,3 +508,15 @@ button.trig.late-silent::after { background: repeating-linear-gradient(to bottom
 .help-body .changes h4.release .muted { font-weight: 400; margin-left: 6px; }
 .help-body .changes h5 { margin: 10px 0 2px; font-size: 13px; }
 .help-body .changes p { margin: 0 0 6px; }
+
+/* selecting steps by their numbers (COPY / PASTE), and the rows' copy button (0.5) */
+table.pat-edit thead th[data-step] { cursor: pointer; user-select: none; }
+table.pat-edit thead th[data-step]:hover .stepnum { border-color: var(--accent); }
+table.pat-edit thead th.sel .stepnum { outline: 2px solid var(--accent); outline-offset: 0; }
+table.pat-edit td.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+button.rowbtn[data-act="copy"] { display: inline-flex; align-items: center; justify-content: center; }
+button.rowbtn[data-act="copy"] svg { width: 10px; height: 10px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; }
+button.rowbtn[data-act="copy"]:hover:not(:disabled) { border-color: var(--accent); }
+button.rowbtn[data-act="copy"].on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.rowbtn[data-act="copy"].paste { border-color: var(--accent); color: var(--accent-ink, var(--accent)); }
+.pat-edit-head > select.pat-repeat { flex: none; width: 92px; height: 22px; padding: 0 4px; font-size: 11px; } /* the options are wider when it opens */
